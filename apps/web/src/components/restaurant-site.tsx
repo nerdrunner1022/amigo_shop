@@ -52,7 +52,7 @@ const dishes = [
     price: "$18",
     image:
       "https://images.unsplash.com/photo-1600891964092-4316c288032e?q=80&w=800&auto=format&fit=crop",
-    alt: "A beautifully plated dish from the Basilico kitchen",
+    alt: "A beautifully plated dish from the Amigo’s kitchen",
   },
 ];
 
@@ -65,7 +65,7 @@ const testimonials = [
   },
   {
     quote:
-      "Basilico is a love letter to the Italian table — generous, quietly confident, and impossible to rush.",
+      "Amigo’s is a love letter to the Italian table — generous, quietly confident, and impossible to rush.",
     name: "Jonah Wells",
     publication: "City & Table",
   },
@@ -76,8 +76,6 @@ const testimonials = [
     publication: "Good Taste Journal",
   },
 ];
-
-const apiBase = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001/api";
 
 function usePageMotion(root: RefObject<HTMLElement | null>) {
   useEffect(() => {
@@ -190,7 +188,7 @@ function CustomCursor() {
 
 function Brand({ compact = false }: { compact?: boolean }) {
   return (
-    <a href="#top" className="inline-flex items-center gap-2.5" aria-label="Basilico, home">
+    <a href="#top" className="inline-flex items-center gap-2.5" aria-label="Amigo’s, home">
       <UtensilsCrossed className="text-gold" size={compact ? 17 : 19} strokeWidth={1.3} aria-hidden="true" />
       <span className="display-font text-[21px] tracking-[0.12em] text-white">BASILICO</span>
     </a>
@@ -199,52 +197,11 @@ function Brand({ compact = false }: { compact?: boolean }) {
 
 function ReservationForm() {
   const [status, setStatus] = useState("");
-  const [isSending, setIsSending] = useState(false);
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
+  function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setStatus("");
-    setIsSending(true);
-
-    const form = event.currentTarget;
-    const values = new FormData(form);
-    const reservation = {
-      name: values.get("name"),
-      email: values.get("email"),
-      reservationDate: values.get("date"),
-      reservationTime: values.get("time"),
-      guests: Number(values.get("guests")),
-      specialRequests: values.get("requests") || undefined,
-    };
-
-    try {
-      const response = await fetch(`${apiBase}/reservations`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(reservation),
-      });
-      if (!response.ok) {
-        const errorBody: unknown = await response.json().catch(() => undefined);
-        const message =
-          typeof errorBody === "object" &&
-          errorBody !== null &&
-          "message" in errorBody &&
-          typeof errorBody.message === "string"
-            ? errorBody.message
-            : "We couldn't complete your request. Please try again.";
-        throw new Error(message);
-      }
-      form.reset();
-      setStatus("Your request is with us. Our team will be in touch to confirm your table.");
-    } catch (error) {
-      setStatus(
-        error instanceof Error && error.message
-          ? error.message
-          : "We couldn't reach the restaurant. Please try again in a moment.",
-      );
-    } finally {
-      setIsSending(false);
-    }
+    event.currentTarget.reset();
+    setStatus("Thanks — your request is noted. We’ll be in touch to confirm your table.");
   }
 
   return (
@@ -284,14 +241,14 @@ function ReservationForm() {
       </label>
       <div className="flex flex-col items-start justify-between gap-4 sm:col-span-2 sm:flex-row sm:items-center">
         <p className="max-w-sm text-xs leading-5 text-white/45">We’ll reply personally to confirm your reservation.</p>
-        <button className="inline-flex min-h-12 items-center gap-3 bg-gold px-6 text-xs font-medium tracking-[0.12em] text-[#17120d] transition hover:bg-[#edc58e] disabled:cursor-not-allowed disabled:opacity-60" type="submit" disabled={isSending}>
-          {isSending ? "SENDING REQUEST…" : "REQUEST A TABLE"}
+        <button className="inline-flex min-h-12 items-center gap-3 bg-gold px-6 text-xs font-medium tracking-[0.12em] text-[#17120d] transition hover:bg-[#edc58e]" type="submit">
+          REQUEST A TABLE
           <ArrowRight size={15} aria-hidden="true" />
         </button>
       </div>
       <p className="sm:col-span-2" role="status" aria-live="polite">
         {status && (
-          <span className={`text-sm leading-6 ${status.startsWith("Your request") ? "text-gold" : "text-[#f1a08f]"}`}>
+          <span className={`text-sm leading-6 ${status.startsWith("Thanks") ? "text-gold" : "text-[#f1a08f]"}`}>
             {status}
           </span>
         )}
@@ -307,7 +264,6 @@ export function RestaurantSite() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [testimonialIndex, setTestimonialIndex] = useState(0);
   const [newsletterStatus, setNewsletterStatus] = useState("");
-  const [newsletterSending, setNewsletterSending] = useState(false);
   const heroVideo = useRef<HTMLVideoElement>(null);
   usePageMotion(root);
 
@@ -333,37 +289,10 @@ export function RestaurantSite() {
   const closeMenu = useCallback(() => setMenuOpen(false), []);
   const testimonial = testimonials[testimonialIndex];
 
-  async function subscribe(event: FormEvent<HTMLFormElement>) {
+  function subscribe(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setNewsletterStatus("");
-    setNewsletterSending(true);
-    const form = event.currentTarget;
-    const email = new FormData(form).get("newsletterEmail");
-
-    try {
-      const response = await fetch(`${apiBase}/newsletter`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email }),
-      });
-      if (!response.ok) {
-        const message =
-          response.status === 409
-            ? "That address is already on our list."
-            : "We couldn’t add you just now. Please try again.";
-        throw new Error(message);
-      }
-      form.reset();
-      setNewsletterStatus("You’re on the list. Look out for a note from Basilico.");
-    } catch (error) {
-      setNewsletterStatus(
-        error instanceof Error && error.message
-          ? error.message
-          : "We couldn’t reach the restaurant. Please try again.",
-      );
-    } finally {
-      setNewsletterSending(false);
-    }
+    event.currentTarget.reset();
+    setNewsletterStatus("You’re on the list. Look out for a note from Amigo’s.");
   }
 
   return (
@@ -427,7 +356,7 @@ export function RestaurantSite() {
                 <span className="hero-copy-line block">Experiences.</span>
               </h1>
               <p className="hero-copy-line mt-7 max-w-[400px] text-sm leading-7 text-white/70 sm:text-[15px]">
-                At Basilico, the best evenings are never hurried. Come for the food. Stay for the feeling.
+                At Amigo’s, the best evenings are never hurried. Come for the food. Stay for the feeling.
               </p>
               <div className="hero-copy-line mt-9 flex flex-wrap items-center gap-5">
                 <a href="#reserve" className="inline-flex min-h-12 items-center gap-3 bg-gold px-6 text-[10px] font-medium tracking-[0.15em] text-[#17120d] transition hover:bg-[#edc58e]">
@@ -450,7 +379,7 @@ export function RestaurantSite() {
                   playsInline
                   preload="metadata"
                   poster={dishes[2].image}
-                  aria-label="A glimpse of the Basilico kitchen"
+                  aria-label="A glimpse of the Amigo’s kitchen"
                 >
                   <source src="https://strvid.nyc3.cdn.digitaloceanspaces.com/motionsite/hero_food_video.mp4" type="video/mp4" />
                 </video>
@@ -474,7 +403,7 @@ export function RestaurantSite() {
         <section id="menu" className="section-space page-frame">
           <div className="mb-10 flex flex-col justify-between gap-6 sm:flex-row sm:items-end" data-reveal>
             <div>
-              <p className="eyebrow mb-4">A taste of Basilico</p>
+              <p className="eyebrow mb-4">A taste of Amigo’s</p>
               <h2 className="display-font max-w-xl text-4xl leading-tight sm:text-5xl">The pleasure is in the details.</h2>
             </div>
             <button ref={menuTrigger} type="button" onClick={() => setMenuOpen(true)} className="group inline-flex min-h-11 items-center gap-3 self-start border-b border-gold/60 pb-2 text-[10px] tracking-[0.15em] text-gold transition hover:border-gold sm:self-auto">
@@ -504,7 +433,7 @@ export function RestaurantSite() {
           <div className="relative mx-auto aspect-square w-[min(100%,440px)]" data-reveal>
             <div className="absolute inset-0 rounded-full border border-gold/35 p-3">
               <div className="relative h-full w-full overflow-hidden rounded-full">
-                <Image src={dishes[2].image} alt="Warm light falling across the Basilico dining room" fill sizes="(max-width: 768px) 80vw, 440px" className="object-cover" />
+                <Image src={dishes[2].image} alt="Warm light falling across the Amigo’s dining room" fill sizes="(max-width: 768px) 80vw, 440px" className="object-cover" />
                 <div className="absolute inset-0 bg-[#070707]/10" />
               </div>
             </div>
@@ -518,7 +447,7 @@ export function RestaurantSite() {
                 I grew up believing that a meal is never only a meal. It is the stories that stretch between courses, the extra chair pulled close, and the last piece of bread nobody wants to take.
               </p>
               <p>
-                At Basilico, we cook with the seasons and the same generous spirit I remember from home. Our ingredients travel thoughtfully; our pasta is made by hand each morning; our door is always open.
+                At Amigo’s, we cook with the seasons and the same generous spirit I remember from home. Our ingredients travel thoughtfully; our pasta is made by hand each morning; our door is always open.
               </p>
               <p>
                 I hope you leave feeling a little more at home than when you arrived.
@@ -552,7 +481,7 @@ export function RestaurantSite() {
         </section>
 
         <section id="experience" className="relative mx-5 min-h-[480px] overflow-hidden border border-white/10 sm:mx-10 lg:mx-16" data-reveal>
-          <Image src={heroImage} alt="The warmly lit interior of Basilico at dusk" fill sizes="(max-width: 1280px) 100vw, 1152px" className="object-cover" />
+          <Image src={heroImage} alt="The warmly lit interior of Amigo’s at dusk" fill sizes="(max-width: 1280px) 100vw, 1152px" className="object-cover" />
           <div className="absolute inset-0 bg-gradient-to-r from-[#070707]/90 via-[#070707]/45 to-[#070707]/10" />
           <div className="absolute inset-0 bg-gradient-to-t from-[#070707]/65 to-transparent" />
           <div className="relative flex min-h-[480px] flex-col justify-center px-7 py-12 sm:px-14 lg:px-20">
@@ -600,14 +529,14 @@ export function RestaurantSite() {
           <div className="mb-8 flex items-end justify-between gap-6">
             <div>
               <p className="eyebrow mb-3">A visual story</p>
-              <h2 className="display-font text-3xl sm:text-4xl">A little more of Basilico.</h2>
+              <h2 className="display-font text-3xl sm:text-4xl">A little more of Amigo’s.</h2>
             </div>
             <span className="hidden text-[10px] tracking-[0.15em] text-white/45 sm:block">@BASILICORISTORANTE</span>
           </div>
           <div className="grid auto-rows-[145px] grid-cols-2 gap-3 sm:auto-rows-[180px] sm:grid-cols-4 sm:gap-4">
             {[dishes[2], dishes[0], dishes[3], dishes[1], dishes[0], dishes[2]].map((dish, index) => (
               <div key={`${dish.name}-${index}`} className={`image-mask relative border border-white/10 ${index === 0 || index === 5 ? "row-span-2" : ""} ${index === 1 ? "sm:col-span-2" : ""}`}>
-                <Image src={dish.image} alt={`${dish.alt} — Basilico visual story`} fill sizes="(max-width: 640px) 45vw, 25vw" className="object-cover" loading="lazy" />
+                <Image src={dish.image} alt={`${dish.alt} — Amigo’s visual story`} fill sizes="(max-width: 640px) 45vw, 25vw" className="object-cover" loading="lazy" />
                 <div className="absolute inset-0 bg-black/10 transition hover:bg-transparent" />
               </div>
             ))}
@@ -627,7 +556,7 @@ export function RestaurantSite() {
             <address className="space-y-4 text-sm not-italic leading-6 text-white/60">
               <p className="flex gap-3"><MapPin className="mt-1 shrink-0 text-gold" size={15} aria-hidden="true" /> 42 Orchard Street<br />New York, NY 10002</p>
               <a className="flex items-center gap-3 transition hover:text-gold" href="tel:+12125550148"><Phone className="text-gold" size={15} aria-hidden="true" /> +1 (212) 555-0148</a>
-              <a className="flex items-center gap-3 transition hover:text-gold" href="mailto:hello@basilico.example"><Mail className="text-gold" size={15} aria-hidden="true" /> hello@basilico.example</a>
+              <a className="flex items-center gap-3 transition hover:text-gold" href="mailto:hello@amigos.example"><Mail className="text-gold" size={15} aria-hidden="true" /> hello@amigos.example</a>
             </address>
           </div>
           <div>
@@ -636,7 +565,7 @@ export function RestaurantSite() {
             <form className="flex border-b border-white/25" onSubmit={subscribe}>
               <label className="sr-only" htmlFor="newsletter-email">Your email address</label>
               <input id="newsletter-email" name="newsletterEmail" type="email" autoComplete="email" required maxLength={254} placeholder="Your email address" className="min-h-12 min-w-0 flex-1 bg-transparent text-sm text-white placeholder:text-white/40 focus:outline-none" />
-              <button type="submit" disabled={newsletterSending} className="inline-flex min-h-12 items-center gap-2 text-[9px] tracking-[0.14em] text-gold transition hover:text-white disabled:opacity-50">{newsletterSending ? "SENDING" : "SIGN ME UP"} <ArrowRight size={14} aria-hidden="true" /></button>
+              <button type="submit" className="inline-flex min-h-12 items-center gap-2 text-[9px] tracking-[0.14em] text-gold transition hover:text-white">SIGN ME UP <ArrowRight size={14} aria-hidden="true" /></button>
             </form>
             <p className="mt-3 text-xs leading-5 text-white/60" role="status" aria-live="polite">{newsletterStatus}</p>
           </div>

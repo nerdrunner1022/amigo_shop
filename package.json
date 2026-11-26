@@ -1,17 +1,13 @@
 {
-  "name": "basilico-restaurant",
+  "name": "amigos",
   "version": "1.0.0",
   "private": true,
   "workspaces": [
-    "apps/api",
     "apps/web"
   ],
   "scripts": {
-    "dev": "npm run dev:web",
-    "dev:web": "npm run dev --workspace web",
-    "dev:api": "npm run start:dev --workspace api",
-    "build": "npm run build --workspace api && npm run build --workspace web",
-    "lint": "npm run lint --workspace api && npm run lint --workspace web",
-    "test": "npm test --workspace api"
+    "dev": "npm run dev --workspace web",
+    "build": "npm run build --workspace web",
+    "lint": "npm run lint --workspace web"
   }
 }
