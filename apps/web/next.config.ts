@@ -2,6 +2,9 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   images: {
+    // Vercel Services does not provide the Next.js image optimizer route for
+    // this project, so serve the demo photography directly from its sources.
+    unoptimized: true,
     remotePatterns: [
       {
         protocol: "https",
