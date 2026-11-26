@@ -117,10 +117,11 @@ function usePageMotion(root: RefObject<HTMLElement | null>) {
             yoyo: true,
             ease: "sine.inOut",
           });
+          // Below-the-fold sections must stay visible even when the page is
+          // captured or opened without scrolling, so animate position only.
           gsap.utils.toArray<HTMLElement>("[data-reveal]").forEach((element) => {
             gsap.from(element, {
               y: 38,
-              opacity: 0,
               duration: 1.1,
               ease: "power3.out",
               scrollTrigger: {
@@ -132,7 +133,6 @@ function usePageMotion(root: RefObject<HTMLElement | null>) {
           });
           gsap.from(".tasting-card", {
             y: 34,
-            opacity: 0,
             duration: 1,
             stagger: 0.18,
             ease: "power3.out",
