@@ -69,7 +69,7 @@ a {
 }
 
 .section-space {
-  padding-block: clamp(88px, 11vw, 156px);
+  padding-block: clamp(64px, 7vw, 96px);
 }
 
 .eyebrow {
@@ -103,9 +103,9 @@ a {
 
 .hero-vignette {
   background:
-    linear-gradient(90deg, rgba(7, 7, 7, 0.72) 0%, rgba(7, 7, 7, 0.28) 55%, rgba(7, 7, 7, 0.06) 100%),
-    radial-gradient(ellipse at center, transparent 34%, rgba(7, 7, 7, 0.76) 100%),
-    linear-gradient(0deg, #070707 0%, transparent 22%, transparent 78%, #070707 100%);
+    linear-gradient(90deg, rgba(7, 7, 7, 0.58) 0%, rgba(7, 7, 7, 0.18) 55%, rgba(7, 7, 7, 0.04) 100%),
+    radial-gradient(ellipse at center, transparent 42%, rgba(7, 7, 7, 0.6) 100%),
+    linear-gradient(0deg, #070707 0%, transparent 16%, transparent 84%, #070707 100%);
 }
 
 .grain::after {
