@@ -190,7 +190,7 @@ function Brand({ compact = false }: { compact?: boolean }) {
   return (
     <a href="#top" className="inline-flex items-center gap-2.5" aria-label="Amigo’s, home">
       <UtensilsCrossed className="text-gold" size={compact ? 17 : 19} strokeWidth={1.3} aria-hidden="true" />
-      <span className="display-font text-[21px] tracking-[0.12em] text-white">BASILICO</span>
+      <span className="display-font text-[21px] tracking-[0.12em] text-white">AMIGO’S</span>
     </a>
   );
 }
@@ -531,7 +531,7 @@ export function RestaurantSite() {
               <p className="eyebrow mb-3">A visual story</p>
               <h2 className="display-font text-3xl sm:text-4xl">A little more of Amigo’s.</h2>
             </div>
-            <span className="hidden text-[10px] tracking-[0.15em] text-white/45 sm:block">@BASILICORISTORANTE</span>
+            <span className="hidden text-[10px] tracking-[0.15em] text-white/45 sm:block">@AMIGOSRISTORANTE</span>
           </div>
           <div className="grid auto-rows-[145px] grid-cols-2 gap-3 sm:auto-rows-[180px] sm:grid-cols-4 sm:gap-4">
             {[dishes[2], dishes[0], dishes[3], dishes[1], dishes[0], dishes[2]].map((dish, index) => (
@@ -572,7 +572,7 @@ export function RestaurantSite() {
         </div>
         <div className="border-t border-white/[0.08]">
           <div className="page-frame flex flex-col justify-between gap-3 py-5 text-[9px] tracking-[0.12em] text-white/40 sm:flex-row">
-            <span>© {new Date().getFullYear()} BASILICO RISTORANTE. MADE WITH CARE.</span>
+            <span>© {new Date().getFullYear()} AMIGO’S RISTORANTE. MADE WITH CARE.</span>
             <span>DINNER TUESDAY — SUNDAY · 5 PM TILL LATE</span>
           </div>
         </div>
