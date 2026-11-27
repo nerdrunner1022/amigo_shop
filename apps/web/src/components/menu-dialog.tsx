@@ -2,57 +2,42 @@
 
 import Image from "next/image";
 import { AnimatePresence, motion } from "framer-motion";
-import { X } from "lucide-react";
-import { type RefObject, useEffect, useRef } from "react";
-
-const menu = [
-  {
-    category: "Starters",
-    note: "A first taste of the season",
-    items: [
-      ["Burrata & heirloom tomato", "24"],
-      ["Beef carpaccio, black truffle", "28"],
-      ["Wood-fired focaccia", "16"],
-      ["Wild mushroom arancini", "19"],
-    ],
-  },
-  {
-    category: "Mains",
-    note: "From our kitchen, with care",
-    items: [
-      ["Wild mushroom tagliatelle", "38"],
-      ["Truffle wagyu ribeye", "68"],
-      ["Roasted branzino, lemon & fennel", "52"],
-      ["Saffron risotto, aged parmesan", "42"],
-    ],
-  },
-  {
-    category: "Desserts",
-    note: "Something sweet to linger over",
-    items: [
-      ["Tiramisu, tableside", "18"],
-      ["Olive oil cake, seasonal fruit", "17"],
-      ["Dark chocolate budino", "19"],
-    ],
-  },
-];
+import { Search, Sparkles, X } from "lucide-react";
+import { type RefObject, useEffect, useMemo, useRef, useState } from "react";
+import {
+  CAFE_INFO,
+  MENU_CATEGORIES,
+  MENU_ITEMS,
+  type MenuCategoryId,
+} from "@/data/amigos-data";
 
 type MenuDialogProps = {
   open: boolean;
   onClose: () => void;
   returnFocusRef: RefObject<HTMLButtonElement | null>;
+  category: MenuCategoryId;
+  onCategoryChange: (category: MenuCategoryId) => void;
 };
 
-export function MenuDialog({ open, onClose, returnFocusRef }: MenuDialogProps) {
+export function MenuDialog({
+  open,
+  onClose,
+  returnFocusRef,
+  category,
+  onCategoryChange,
+}: MenuDialogProps) {
   const closeButton = useRef<HTMLButtonElement>(null);
-  const dialog = useRef<HTMLElement>(null);
+  const dialogRef = useRef<HTMLElement>(null);
+  const [query, setQuery] = useState("");
 
   useEffect(() => {
     if (!open) return;
 
     const previousOverflow = document.body.style.overflow;
+    const returnTarget = returnFocusRef.current;
     document.body.style.overflow = "hidden";
     closeButton.current?.focus();
+
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         onClose();
@@ -60,7 +45,7 @@ export function MenuDialog({ open, onClose, returnFocusRef }: MenuDialogProps) {
       }
       if (event.key !== "Tab") return;
 
-      const focusable = dialog.current?.querySelectorAll<HTMLElement>(
+      const focusable = dialogRef.current?.querySelectorAll<HTMLElement>(
         'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
       );
       if (!focusable?.length) return;
@@ -74,23 +59,46 @@ export function MenuDialog({ open, onClose, returnFocusRef }: MenuDialogProps) {
         first.focus();
       }
     };
-    window.addEventListener("keydown", onKeyDown);
 
+    window.addEventListener("keydown", onKeyDown);
     return () => {
       document.body.style.overflow = previousOverflow;
       window.removeEventListener("keydown", onKeyDown);
-      returnFocusRef.current?.focus();
+      returnTarget?.focus();
     };
   }, [open, onClose, returnFocusRef]);
+
+  const filteredGroups = useMemo(() => {
+    const trimmed = query.trim().toLowerCase();
+    const groups = MENU_CATEGORIES.filter((cat) =>
+      category === "all" ? cat.id !== "all" : cat.id === category,
+    );
+
+    return groups
+      .map((group) => ({
+        ...group,
+        items: MENU_ITEMS.filter((item) => {
+          if (item.category !== group.id) return false;
+          if (!trimmed) return true;
+          return (
+            item.name.toLowerCase().includes(trimmed) ||
+            item.description.toLowerCase().includes(trimmed) ||
+            item.tags.some((t) => t.toLowerCase().includes(trimmed))
+          );
+        }),
+      }))
+      .filter((group) => group.items.length > 0);
+  }, [category, query]);
 
   return (
     <AnimatePresence>
       {open && (
         <motion.div
-          className="fixed inset-0 z-[80] overflow-y-auto bg-[#070707]/90 p-3 backdrop-blur-xl sm:p-6"
+          className="fixed inset-0 z-[80] overflow-y-auto bg-granite/70 p-3 backdrop-blur-xl sm:p-6"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
+          transition={{ duration: 0.22 }}
           onMouseDown={(event) => {
             if (event.target === event.currentTarget) onClose();
           }}
@@ -99,64 +107,180 @@ export function MenuDialog({ open, onClose, returnFocusRef }: MenuDialogProps) {
             role="dialog"
             aria-modal="true"
             aria-labelledby="menu-title"
-            ref={dialog}
-            className="relative mx-auto my-2 min-h-[calc(100dvh-24px)] max-w-6xl overflow-hidden border border-white/10 bg-[#0b0b0a] sm:my-4 sm:min-h-[calc(100dvh-48px)]"
-            initial={{ y: 28, scale: 0.985 }}
+            ref={dialogRef}
+            className="relative mx-auto my-2 min-h-[calc(100dvh-24px)] max-w-6xl overflow-hidden rounded-xl border border-oak/40 bg-wheat shadow-2xl sm:my-4 sm:min-h-[calc(100dvh-48px)]"
+            initial={{ y: 20, scale: 0.99 }}
             animate={{ y: 0, scale: 1 }}
-            exit={{ y: 16, scale: 0.99 }}
-            transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+            exit={{ y: 12, scale: 0.99 }}
+            transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
           >
-            <div className="absolute inset-0 opacity-[0.12]">
+            <div className="pointer-events-none absolute inset-0 opacity-[0.09]">
               <Image
-                src="https://images.unsplash.com/photo-1559339352-11d035aa65de?q=80&w=1200&auto=format&fit=crop"
+                src="/images/hero-cafe.jpg"
                 alt=""
                 fill
                 sizes="100vw"
                 className="object-cover"
               />
             </div>
-            <div className="absolute inset-0 bg-gradient-to-r from-[#080807] via-[#080807]/95 to-[#080807]/75" />
-            <div className="relative px-6 py-9 sm:px-12 sm:py-12 lg:px-20">
-              <div className="flex items-start justify-between border-b border-white/10 pb-7">
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-wheat via-wheat/95 to-wheat" />
+
+            <div className="relative px-5 py-7 sm:px-10 sm:py-10 lg:px-14">
+              <div className="flex flex-wrap items-start justify-between gap-4 border-b border-oak/10 pb-6">
                 <div>
-                  <p className="eyebrow mb-3">The kitchen, in season</p>
-                  <h2 id="menu-title" className="display-font text-4xl sm:text-5xl">
-                    Our menu
+                  <p className="eyebrow mb-2 flex items-center gap-2">
+                    <Sparkles size={13} aria-hidden="true" />
+                    {CAFE_INFO.handle} · {CAFE_INFO.hoursShort}
+                  </p>
+                  <h2
+                    id="menu-title"
+                    className="display-font text-3xl text-oak sm:text-5xl"
+                  >
+                    Kitchen & Coffee Bar Menu
                   </h2>
+                  <p className="mt-2 text-sm text-granite">
+                    {CAFE_INFO.prepNote} · {CAFE_INFO.typicalSpend}
+                  </p>
                 </div>
                 <button
                   ref={closeButton}
                   type="button"
                   onClick={onClose}
-                  className="flex h-11 w-11 items-center justify-center border border-white/15 text-white/80 transition hover:border-gold hover:text-gold"
+                  className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-oak/20 bg-mist text-granite transition hover:border-ember hover:text-ember"
                   aria-label="Close menu"
                 >
                   <X size={20} aria-hidden="true" />
                 </button>
               </div>
-              <div className="grid gap-10 py-9 md:grid-cols-3 md:gap-9">
-                {menu.map((group) => (
-                  <div key={group.category}>
-                    <p className="display-font text-3xl text-gold">{group.category}</p>
-                    <p className="mt-2 text-xs tracking-wide text-white/50">{group.note}</p>
-                    <ul className="mt-7 space-y-6">
-                      {group.items.map(([name, price]) => (
-                        <li key={name}>
-                          <div className="flex items-baseline text-sm leading-6">
-                            <span>{name}</span>
-                            <span className="menu-dash" aria-hidden="true" />
-                            <span className="text-gold">${price}</span>
-                          </div>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                ))}
+
+              <div className="mt-6 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+                <div
+                  className="flex flex-wrap gap-2"
+                  role="group"
+                  aria-label="Filter menu by category"
+                >
+                  {MENU_CATEGORIES.map((cat) => {
+                    const selected = category === cat.id;
+                    return (
+                      <button
+                        key={cat.id}
+                        type="button"
+                        aria-pressed={selected}
+                        onClick={() => onCategoryChange(cat.id)}
+                        className={`min-h-11 rounded-full border px-4 text-xs font-medium tracking-wide transition ${
+                          selected
+                            ? "border-ember bg-ember text-cta-ink"
+                            : "border-oak/15 bg-mist/70 text-granite hover:border-ember/60 hover:text-ember"
+                        }`}
+                      >
+                        {cat.label}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="relative w-full lg:w-72">
+                  <Search
+                    size={16}
+                    aria-hidden="true"
+                    className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-granite"
+                  />
+                  <label htmlFor="dialog-menu-search" className="sr-only">
+                    Search menu items
+                  </label>
+                  <input
+                    id="dialog-menu-search"
+                    type="search"
+                    value={query}
+                    onChange={(event) => setQuery(event.target.value)}
+                    placeholder="Search pasta, devilled, latte..."
+                    className="form-control pl-10 pr-4"
+                  />
+                </div>
               </div>
-              <p className="border-t border-white/10 pt-5 text-xs leading-6 text-white/45">
-                Our menu changes with the market. Please let us know about allergies or dietary
-                preferences when reserving.
-              </p>
+
+              {filteredGroups.length === 0 ? (
+                <div className="my-12 rounded-xl border border-oak/10 bg-mist/60 p-8 text-center">
+                  <p className="display-font text-2xl text-granite">
+                    No dishes match “{query}”
+                  </p>
+                  <p className="mt-2 text-sm text-granite">
+                    Try another keyword or clear your search filter.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setQuery("");
+                      onCategoryChange("all");
+                    }}
+                    className="mt-5 inline-flex min-h-11 items-center rounded-lg border border-ember bg-ember px-5 text-xs font-medium tracking-wider text-cta-ink transition hover:brightness-95"
+                  >
+                    SHOW ALL ITEMS
+                  </button>
+                </div>
+              ) : (
+                <div className="mt-8 grid gap-9 md:grid-cols-2">
+                  {filteredGroups.map((group) => (
+                    <section
+                      key={group.id}
+                      aria-label={group.label}
+                      className="rounded-xl border border-oak/10 bg-mist p-5 sm:p-6"
+                    >
+                      <div className="border-b border-oak/10 pb-4">
+                        <h3 className="display-font text-2xl text-granite">
+                          {group.label}
+                        </h3>
+                        <p className="mt-1 text-xs text-granite">{group.summary}</p>
+                      </div>
+                      <ul className="mt-5 space-y-5">
+                        {group.items.map((item) => (
+                          <li
+                            key={item.id}
+                            className="border-b border-oak/[0.07] pb-4 last:border-b-0 last:pb-0"
+                          >
+                            <div className="flex flex-wrap items-baseline justify-between gap-2">
+                              <span className="font-medium text-granite">
+                                {item.name}
+                              </span>
+                              {item.badge && (
+                                <span className="mono-font rounded-full border border-oak/35 bg-oak/10 px-2.5 py-0.5 text-[10px] uppercase tracking-wider text-granite">
+                                  {item.badge}
+                                </span>
+                              )}
+                            </div>
+                            <p className="mt-1.5 text-sm leading-relaxed text-granite">
+                              {item.description}
+                            </p>
+                            <div className="mt-2.5 flex flex-wrap gap-1.5">
+                              {item.tags.map((tag) => (
+                                <span
+                                  key={tag}
+                                  className="rounded bg-granite/[0.05] px-2 py-0.5 text-[11px] text-granite"
+                                >
+                                  {tag}
+                                </span>
+                              ))}
+                            </div>
+                          </li>
+                        ))}
+                      </ul>
+                    </section>
+                  ))}
+                </div>
+              )}
+
+              <div className="mt-8 flex flex-col justify-between gap-4 border-t border-oak/10 pt-5 text-xs text-granite sm:flex-row sm:items-center">
+                <p>
+                  Dine-in, takeaway, and local Trincomalee delivery available.
+                  Please ask our team for current daily specials and prices.
+                </p>
+                <a
+                  href={CAFE_INFO.phoneHref}
+                  className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-lg border border-ember bg-ember px-4 font-medium text-cta-ink transition hover:brightness-95"
+                >
+                  Order / Inquire · {CAFE_INFO.phoneDisplay}
+                </a>
+              </div>
             </div>
           </motion.section>
         </motion.div>

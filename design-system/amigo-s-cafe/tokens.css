@@ -1,0 +1,45 @@
+/* Design Tokens - Amigo’s Cafe exact brand palette */
+/* Generated from tokens.json. Five brand colors plus one accessibility ink. */
+
+:root {
+  /* Brand primitives */
+  --color-granite: #4A4A4A;
+  --color-oak: #A67C52;
+  --color-mist: #D1D1D1;
+  --color-wheat: #F5EADD;
+  --color-ember: #D95F3B;
+  --color-cta-ink: #161616;
+
+  /* Semantic roles */
+  --color-primary: #D95F3B;
+  --color-on-primary: #161616;
+  --color-secondary: #4A4A4A;
+  --color-on-secondary: #F5EADD;
+  --color-accent: #A67C52;
+  --color-on-accent: #4A4A4A;
+  --color-background: #F5EADD;
+  --color-foreground: #4A4A4A;
+  --color-surface: #D1D1D1;
+  --color-card: #D1D1D1;
+  --color-card-foreground: #4A4A4A;
+  --color-muted: #D1D1D1;
+  --color-muted-foreground: #4A4A4A;
+  --color-border: #A67C52;
+  --color-destructive: #D95F3B;
+  --color-on-destructive: #161616;
+  --color-ring: #D95F3B;
+  --color-on-dark: #F5EADD;
+
+  /* Typography */
+  --font-heading: "Playfair Display", Georgia, serif;
+  --font-body: Inter, system-ui, sans-serif;
+
+  /* Spacing */
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 32px;
+  --space-2xl: 48px;
+  --space-3xl: 64px;
+}

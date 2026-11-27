@@ -1,505 +1,1419 @@
 "use client";
 
 import Image from "next/image";
-import { AnimatePresence, motion, useMotionValue, useSpring } from "framer-motion";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import Lenis from "lenis";
+import { AnimatePresence, motion } from "framer-motion";
 import {
-  ArrowDown,
   ArrowRight,
   ArrowUpRight,
-  Camera,
+  CalendarClock,
+  Car,
   ChevronLeft,
   ChevronRight,
-  Mail,
+  Coffee,
+  ExternalLink,
   MapPin,
   Menu as MenuIcon,
   Phone,
-  UtensilsCrossed,
+  ShoppingBag,
+  Star,
+  Utensils,
   X,
 } from "lucide-react";
-import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
+import {
+  type FormEvent,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import {
+  CAFE_INFO,
+  FEATURED_PLATES,
+  GUEST_REVIEWS,
+  HERO_IMAGE,
+  IG_HIGHLIGHTS,
+  MENU_CATEGORIES,
+  MENU_ITEMS,
+  type MenuCategoryId,
+} from "@/data/amigos-data";
 import { MenuDialog } from "./menu-dialog";
 
-const heroImage =
-  "https://strvid.nyc3.cdn.digitaloceanspaces.com/motionsite/restaurant_bg.png";
-const dishes = [
-  {
-    name: "Burrata & heirloom tomato",
-    detail: "Stone fruit · basil oil · sourdough",
-    price: "$24",
-    image:
-      "https://images.unsplash.com/photo-1506377247377-2a5b3b417ebb?q=80&w=800&auto=format&fit=crop",
-    alt: "A candlelit table set for a slow Italian dinner",
-  },
-  {
-    name: "Wild mushroom tagliatelle",
-    detail: "Hand-cut pasta · porcini · aged pecorino",
-    price: "$38",
-    image:
-      "https://images.unsplash.com/photo-1544148103-0773bf10d330?q=80&w=800&auto=format&fit=crop",
-    alt: "Seasonal ingredients prepared for the evening menu",
-  },
-  {
-    name: "Truffle wagyu ribeye",
-    detail: "Wood-fired · black truffle · red wine jus",
-    price: "$68",
-    image:
-      "https://images.unsplash.com/photo-1559339352-11d035aa65de?q=80&w=800&auto=format&fit=crop",
-    alt: "An intimate restaurant dining room, warmly lit",
-  },
-  {
-    name: "Tiramisu, tableside",
-    detail: "Espresso · mascarpone · dark chocolate",
-    price: "$18",
-    image:
-      "https://images.unsplash.com/photo-1600891964092-4316c288032e?q=80&w=800&auto=format&fit=crop",
-    alt: "A beautifully plated dish from the Amigo’s kitchen",
-  },
-];
+gsap.registerPlugin(ScrollTrigger);
 
-const testimonials = [
-  {
-    quote:
-      "A meal that understands the pleasure of slowing down. Every plate feels personal, every detail considered.",
-    name: "Mara Ellison",
-    publication: "The Dining Review",
-  },
-  {
-    quote:
-      "Amigo’s is a love letter to the Italian table — generous, quietly confident, and impossible to rush.",
-    name: "Jonah Wells",
-    publication: "City & Table",
-  },
-  {
-    quote:
-      "The kind of restaurant you keep to yourself, then bring everyone you love.",
-    name: "Clara Bennett",
-    publication: "Good Taste Journal",
-  },
-];
-
-function CustomCursor() {
-  const x = useMotionValue(-100);
-  const y = useMotionValue(-100);
-  const smoothX = useSpring(x, { damping: 24, stiffness: 280, mass: 0.4 });
-  const smoothY = useSpring(y, { damping: 24, stiffness: 280, mass: 0.4 });
-  const [interactive, setInteractive] = useState(false);
-
-  useEffect(() => {
-    if (
-      !window.matchMedia("(pointer: fine)").matches ||
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    ) return;
-    const move = (event: PointerEvent) => {
-      x.set(event.clientX - 5);
-      y.set(event.clientY - 5);
-      setInteractive(event.target instanceof Element && Boolean(event.target.closest("a, button")));
-    };
-    window.addEventListener("pointermove", move);
-    return () => window.removeEventListener("pointermove", move);
-  }, [x, y]);
-
+function InstagramIcon({ size = 16 }: { size?: number }) {
   return (
-    <motion.span
-      className="cursor-dot h-[10px] w-[10px] rounded-full bg-white"
-      style={{ x: smoothX, y: smoothY }}
-      animate={{ scale: interactive ? 1.8 : 1, opacity: interactive ? 0.75 : 0.55 }}
-      transition={{ duration: 0.25 }}
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.8}
+      strokeLinecap="round"
+      strokeLinejoin="round"
       aria-hidden="true"
-    />
+    >
+      <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
+      <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+      <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
+    </svg>
   );
 }
 
-function Brand({ compact = false }: { compact?: boolean }) {
+function Brand({
+  compact = false,
+  onDark = false,
+}: {
+  compact?: boolean;
+  onDark?: boolean;
+}) {
   return (
-    <a href="#top" className="inline-flex items-center gap-2.5" aria-label="Amigo’s, home">
-      <UtensilsCrossed className="text-gold" size={compact ? 17 : 19} strokeWidth={1.3} aria-hidden="true" />
-      <span className="display-font text-[21px] tracking-[0.12em] text-white">AMIGO’S</span>
+    <a
+      href="#top"
+      className="inline-flex items-center gap-3"
+      aria-label="Amigo’s Cafe Trincomalee, home"
+    >
+      <span
+        className={`flex h-9 w-9 items-center justify-center rounded-lg border ${
+          onDark
+            ? "border-wheat/35 bg-wheat/10 text-wheat"
+            : "border-oak/45 bg-oak/10 text-oak"
+        }`}
+      >
+        <Coffee size={compact ? 17 : 18} strokeWidth={1.75} aria-hidden="true" />
+      </span>
+      <span className="flex flex-col leading-none">
+        <span
+          className={`display-font text-xl tracking-[0.06em] ${
+            onDark ? "text-wheat" : "text-granite"
+          }`}
+        >
+          {CAFE_INFO.shortName}
+        </span>
+        <span
+          className={`mono-font mt-0.5 text-[9px] uppercase tracking-[0.22em] ${
+            onDark ? "text-wheat/75" : "text-granite"
+          }`}
+        >
+          Cafe · Trinco
+        </span>
+      </span>
     </a>
   );
 }
 
+type ReservationErrors = {
+  name?: string;
+  phone?: string;
+  date?: string;
+  time?: string;
+};
+
 function ReservationForm() {
-  const [status, setStatus] = useState("");
+  const [mode, setMode] = useState<"dine-in" | "takeaway">("dine-in");
+  const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [date, setDate] = useState("");
+  const [time, setTime] = useState("");
+  const [guests, setGuests] = useState("2");
+  const [notes, setNotes] = useState("");
+  const [errors, setErrors] = useState<ReservationErrors>({});
+  const [confirmedNote, setConfirmedNote] = useState("");
+  const errorSummaryRef = useRef<HTMLDivElement>(null);
+
+  const timeSlots = [
+    "11:30 AM",
+    "12:30 PM",
+    "01:30 PM",
+    "03:00 PM",
+    "04:30 PM",
+    "06:00 PM",
+    "07:30 PM",
+    "08:30 PM",
+    "09:30 PM",
+  ];
+
+  function validateAll(): ReservationErrors {
+    const next: ReservationErrors = {};
+    if (name.trim().length < 2) {
+      next.name = "Please enter your name (at least 2 characters).";
+    }
+    if (phone.trim().length < 7) {
+      next.phone = "Please enter a valid contact phone or WhatsApp number.";
+    }
+    if (!date) {
+      next.date = "Please choose a preferred date.";
+    }
+    if (!time) {
+      next.time = "Please select a time between 11:30 AM and 9:30 PM.";
+    }
+    return next;
+  }
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    event.currentTarget.reset();
-    setStatus("Thanks — your request is noted. We’ll be in touch to confirm your table.");
+    const validationErrors = validateAll();
+    if (Object.keys(validationErrors).length > 0) {
+      setErrors(validationErrors);
+      setConfirmedNote("");
+      requestAnimationFrame(() => {
+        errorSummaryRef.current?.focus();
+      });
+      return;
+    }
+
+    setErrors({});
+    setConfirmedNote(
+      `Demo request logged for ${name.trim()} (${mode === "dine-in" ? `${guests} guests` : "Takeaway pickup"} on ${date} at ${time}). For instant confirmation at Amigo’s Cafe, call or message ${CAFE_INFO.phoneDisplay}.`,
+    );
+    setName("");
+    setPhone("");
+    setDate("");
+    setTime("");
+    setGuests("2");
+    setNotes("");
   }
 
+  const errorEntries = Object.entries(errors).filter(
+    (entry): entry is [keyof ReservationErrors, string] => Boolean(entry[1]),
+  );
+
   return (
-    <form className="glass relative z-10 grid gap-5 p-6 sm:grid-cols-2 sm:p-9" onSubmit={submit}>
-      <label className="grid gap-2 text-xs tracking-wide text-white/80">
-        Your name
-        <input className="form-control" name="name" autoComplete="name" required minLength={2} maxLength={100} placeholder="First and last name" />
-      </label>
-      <label className="grid gap-2 text-xs tracking-wide text-white/80">
-        Email address
-        <input className="form-control" name="email" type="email" autoComplete="email" required maxLength={254} placeholder="you@example.com" />
-      </label>
-      <label className="grid gap-2 text-xs tracking-wide text-white/80">
-        Date
-        <input className="form-control" name="date" type="date" required />
-      </label>
-      <label className="grid gap-2 text-xs tracking-wide text-white/80">
-        Time
-        <select className="form-control" name="time" defaultValue="" required>
-          <option value="" disabled>Select a time</option>
-          {["17:00", "17:30", "18:00", "18:30", "19:00", "19:30", "20:00", "20:30"].map((time) => (
-            <option key={time} value={time}>{time}</option>
+    <form
+      noValidate
+      className="glass-panel relative z-10 grid gap-5 rounded-2xl p-6 sm:grid-cols-2 sm:p-9"
+      onSubmit={submit}
+    >
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-oak/10 pb-5 sm:col-span-2">
+        <div>
+          <p className="text-sm font-medium text-granite">Choose your visit</p>
+          <p className="text-xs text-granite">
+            Reservations recommended on weekends · {CAFE_INFO.prepNote}
+          </p>
+        </div>
+        <div
+          className="inline-flex rounded-lg border border-oak/15 bg-wheat p-1"
+          role="group"
+          aria-label="Visit type"
+        >
+          <button
+            type="button"
+            aria-pressed={mode === "dine-in"}
+            onClick={() => setMode("dine-in")}
+            className={`min-h-10 rounded-md px-3.5 text-xs font-medium transition ${
+              mode === "dine-in"
+                ? "border border-ember bg-ember text-cta-ink"
+                : "text-granite hover:text-ember"
+            }`}
+          >
+            Dine-In Table
+          </button>
+          <button
+            type="button"
+            aria-pressed={mode === "takeaway"}
+            onClick={() => setMode("takeaway")}
+            className={`min-h-10 rounded-md px-3.5 text-xs font-medium transition ${
+              mode === "takeaway"
+                ? "border border-ember bg-ember text-cta-ink"
+                : "text-granite hover:text-ember"
+            }`}
+          >
+            Takeaway Pickup
+          </button>
+        </div>
+      </div>
+
+      {errorEntries.length > 0 && (
+        <div
+          ref={errorSummaryRef}
+          tabIndex={-1}
+          role="alert"
+          aria-labelledby="reservation-error-heading"
+          className="rounded-lg border border-ember/40 bg-mist p-4 text-sm sm:col-span-2"
+        >
+          <p
+            id="reservation-error-heading"
+            className="font-medium text-cta-ink"
+          >
+            Please check the highlighted details:
+          </p>
+          <ul className="mt-2 list-disc space-y-1 pl-5 text-xs text-granite">
+            {errorEntries.map(([field, message]) => (
+              <li key={field}>
+                <a
+                  href={`#res-${field}`}
+                  className="underline decoration-ember underline-offset-2 hover:text-ember"
+                >
+                  {message}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      <div className="grid gap-2">
+        <label htmlFor="res-name" className="text-xs font-medium text-granite">
+          Your name
+        </label>
+        <input
+          id="res-name"
+          className="form-control"
+          name="name"
+          autoComplete="name"
+          maxLength={100}
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          onBlur={() => {
+            if (name.trim() !== "" && name.trim().length < 2) {
+              setErrors((prev) => ({
+                ...prev,
+                name: "Please enter your name (at least 2 characters).",
+              }));
+            } else {
+              setErrors((prev) => ({ ...prev, name: undefined }));
+            }
+          }}
+          aria-invalid={Boolean(errors.name)}
+          placeholder="First and last name"
+        />
+        {errors.name && (
+          <p className="text-xs text-cta-ink">{errors.name}</p>
+        )}
+      </div>
+
+      <div className="grid gap-2">
+        <label htmlFor="res-phone" className="text-xs font-medium text-granite">
+          Phone or WhatsApp
+        </label>
+        <input
+          id="res-phone"
+          className="form-control"
+          name="phone"
+          type="tel"
+          autoComplete="tel"
+          maxLength={30}
+          value={phone}
+          onChange={(e) => setPhone(e.target.value)}
+          onBlur={() => {
+            if (phone.trim() !== "" && phone.trim().length < 7) {
+              setErrors((prev) => ({
+                ...prev,
+                phone: "Please enter a valid contact phone or WhatsApp number.",
+              }));
+            } else {
+              setErrors((prev) => ({ ...prev, phone: undefined }));
+            }
+          }}
+          aria-invalid={Boolean(errors.phone)}
+          placeholder="077 000 0000"
+        />
+        {errors.phone && (
+          <p className="text-xs text-cta-ink">{errors.phone}</p>
+        )}
+      </div>
+
+      <div className="grid gap-2">
+        <label htmlFor="res-date" className="text-xs font-medium text-granite">
+          Preferred date
+        </label>
+        <input
+          id="res-date"
+          className="form-control"
+          name="date"
+          type="date"
+          value={date}
+          onChange={(e) => {
+            setDate(e.target.value);
+            if (e.target.value) {
+              setErrors((prev) => ({ ...prev, date: undefined }));
+            }
+          }}
+          aria-invalid={Boolean(errors.date)}
+        />
+        {errors.date && (
+          <p className="text-xs text-cta-ink">{errors.date}</p>
+        )}
+      </div>
+
+      <div className="grid gap-2">
+        <label htmlFor="res-time" className="text-xs font-medium text-granite">
+          Time ({CAFE_INFO.hoursShort})
+        </label>
+        <select
+          id="res-time"
+          className="form-control"
+          name="time"
+          value={time}
+          onChange={(e) => {
+            setTime(e.target.value);
+            if (e.target.value) {
+              setErrors((prev) => ({ ...prev, time: undefined }));
+            }
+          }}
+          aria-invalid={Boolean(errors.time)}
+        >
+          <option value="" disabled>
+            Select a time
+          </option>
+          {timeSlots.map((slot) => (
+            <option key={slot} value={slot}>
+              {slot}
+            </option>
           ))}
         </select>
-      </label>
-      <label className="grid gap-2 text-xs tracking-wide text-white/80">
-        Guests
-        <select className="form-control" name="guests" defaultValue="2" required>
-          {[1, 2, 3, 4, 5, 6, 7, 8].map((number) => (
-            <option key={number} value={number}>{number} {number === 1 ? "guest" : "guests"}</option>
-          ))}
-        </select>
-      </label>
-      <label className="grid gap-2 text-xs tracking-wide text-white/80 sm:col-span-2">
-        A note for our team <span className="text-white/60">(optional)</span>
-        <textarea className="form-control min-h-24 resize-y" name="requests" maxLength={500} placeholder="A special occasion, dietary notes, or anything else we should know" />
-      </label>
+        {errors.time && (
+          <p className="text-xs text-cta-ink">{errors.time}</p>
+        )}
+      </div>
+
+      {mode === "dine-in" && (
+        <div className="grid gap-2 sm:col-span-2">
+          <label
+            htmlFor="res-guests"
+            className="text-xs font-medium text-granite"
+          >
+            Party size
+          </label>
+          <select
+            id="res-guests"
+            className="form-control"
+            name="guests"
+            value={guests}
+            onChange={(e) => setGuests(e.target.value)}
+          >
+            {[1, 2, 3, 4, 5, 6, 8, 10].map((num) => (
+              <option key={num} value={String(num)}>
+                {num} {num === 1 ? "guest" : "guests"}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
+
+      <div className="grid gap-2 sm:col-span-2">
+        <label htmlFor="res-notes" className="text-xs font-medium text-granite">
+          Order preferences or table note{" "}
+          <span className="text-granite">(optional)</span>
+        </label>
+        <textarea
+          id="res-notes"
+          className="form-control min-h-24 resize-y"
+          name="notes"
+          maxLength={400}
+          value={notes}
+          onChange={(e) => setNotes(e.target.value)}
+          placeholder="Quiet corner table, Devilled Chicken Sandwich, Iced Spanish Latte, birthday brownie..."
+        />
+      </div>
+
       <div className="flex flex-col items-start justify-between gap-4 sm:col-span-2 sm:flex-row sm:items-center">
-        <p className="max-w-sm text-xs leading-5 text-white/65">We’ll reply personally to confirm your reservation.</p>
-        <button className="inline-flex min-h-12 items-center gap-3 bg-gold px-6 text-xs font-medium tracking-[0.12em] text-[#17120d] transition hover:bg-[#edc58e]" type="submit">
-          REQUEST A TABLE
+        <p className="max-w-sm text-xs leading-5 text-granite">
+          Demo reservation request — or call{" "}
+          <a
+            href={CAFE_INFO.phoneHref}
+            className="text-granite underline decoration-oak/40 underline-offset-2 hover:text-ember"
+          >
+            {CAFE_INFO.phoneDisplay}
+          </a>{" "}
+          directly for same-day tables & delivery.
+        </p>
+        <button
+          className="inline-flex min-h-12 items-center gap-2.5 rounded-lg bg-ember px-6 text-xs font-semibold tracking-[0.12em] text-cta-ink transition hover:bg-ember hover:brightness-95 hover:text-cta-ink"
+          type="submit"
+        >
+          {mode === "dine-in" ? "REQUEST A TABLE" : "REQUEST PICKUP"}
           <ArrowRight size={15} aria-hidden="true" />
         </button>
       </div>
-      <p className="sm:col-span-2" role="status" aria-live="polite">
-        {status && (
-          <span className={`text-sm leading-6 ${status.startsWith("Thanks") ? "text-gold" : "text-[#f1a08f]"}`}>
-            {status}
-          </span>
+
+      <div className="sm:col-span-2" role="status" aria-live="polite">
+        {confirmedNote && (
+          <p className="rounded-lg border border-oak/40 bg-wheat px-4 py-3 text-sm leading-relaxed text-granite">
+            {confirmedNote}
+          </p>
         )}
-      </p>
+      </div>
     </form>
   );
 }
 
 export function RestaurantSite() {
+  const rootRef = useRef<HTMLDivElement>(null);
   const menuTrigger = useRef<HTMLButtonElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [dialogCategory, setDialogCategory] = useState<MenuCategoryId>("all");
+  const [activeCategory, setActiveCategory] = useState<MenuCategoryId>("all");
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [testimonialIndex, setTestimonialIndex] = useState(0);
+  const [reviewIndex, setReviewIndex] = useState(0);
+  const [newsletterEmail, setNewsletterEmail] = useState("");
+  const [newsletterError, setNewsletterError] = useState("");
   const [newsletterStatus, setNewsletterStatus] = useState("");
-  const heroVideo = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {
-    const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const video = heroVideo.current;
-    if (!video) return;
+    const prefersReducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    if (prefersReducedMotion) return;
 
-    const syncPlayback = () => {
-      if (preference.matches) {
-        video.pause();
-      } else {
-        void video.play().catch((error: unknown) => {
-          console.error("The hero video could not be played.", error);
-        });
-      }
+    const lenis = new Lenis({
+      duration: 1.05,
+      smoothWheel: true,
+    });
+
+    let rafId = 0;
+    const raf = (time: number) => {
+      lenis.raf(time);
+      rafId = requestAnimationFrame(raf);
     };
-    syncPlayback();
-    preference.addEventListener("change", syncPlayback);
-    return () => preference.removeEventListener("change", syncPlayback);
+    rafId = requestAnimationFrame(raf);
+
+    const ctx = gsap.context(() => {
+      gsap.from("[data-hero-stagger]", {
+        opacity: 0,
+        y: 22,
+        duration: 0.7,
+        stagger: 0.08,
+        ease: "power3.out",
+      });
+
+      gsap.utils.toArray<HTMLElement>("[data-reveal]").forEach((section) => {
+        gsap.from(section, {
+          opacity: 0,
+          y: 20,
+          duration: 0.55,
+          ease: "power2.out",
+          scrollTrigger: {
+            trigger: section,
+            start: "top 86%",
+            once: true,
+          },
+        });
+      });
+
+      gsap.from("[data-bento-item]", {
+        opacity: 0,
+        scale: 0.96,
+        y: 18,
+        duration: 0.45,
+        stagger: { each: 0.07, from: "center", grid: "auto" },
+        ease: "power2.out",
+        scrollTrigger: {
+          trigger: "#favorites",
+          start: "top 80%",
+          once: true,
+        },
+      });
+    }, rootRef);
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      lenis.destroy();
+      ctx.revert();
+    };
   }, []);
 
   const closeMenu = useCallback(() => setMenuOpen(false), []);
-  const testimonial = testimonials[testimonialIndex];
 
-  function subscribe(event: FormEvent<HTMLFormElement>) {
+  const openFullMenu = (category: MenuCategoryId = "all") => {
+    setDialogCategory(category);
+    setMenuOpen(true);
+  };
+
+  const visibleMenuItems = useMemo(() => {
+    if (activeCategory === "all") {
+      return MENU_ITEMS.filter((item) => item.badge || item.image).slice(0, 6);
+    }
+    return MENU_ITEMS.filter((item) => item.category === activeCategory);
+  }, [activeCategory]);
+
+  const currentReview = GUEST_REVIEWS[reviewIndex];
+
+  function handleNewsletterSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    event.currentTarget.reset();
-    setNewsletterStatus("You’re on the list. Look out for a note from Amigo’s.");
+    const cleaned = newsletterEmail.trim();
+    if (!cleaned || !cleaned.includes("@") || !cleaned.includes(".")) {
+      setNewsletterError("Please enter a valid email address.");
+      setNewsletterStatus("");
+      return;
+    }
+    setNewsletterError("");
+    setNewsletterEmail("");
+    setNewsletterStatus(
+      "You’re on the list (demo) — follow @amigos_trinco on Instagram for fresh specials.",
+    );
   }
 
   return (
-    <>
-      <a href="#main-content" className="sr-only z-[100] bg-gold p-3 text-black focus:not-sr-only focus:fixed focus:left-4 focus:top-4">
+    <div ref={rootRef} className="min-h-screen bg-wheat text-granite">
+      <a
+        href="#main-content"
+        className="sr-only z-[100] rounded bg-ember px-4 py-2.5 text-xs font-semibold text-cta-ink focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
+      >
         Skip to content
       </a>
-      <CustomCursor />
-      <header className="fixed inset-x-0 top-0 z-40 border-b border-white/[0.07] bg-[#070707]/75 backdrop-blur-xl">
-        <div className="page-frame flex h-[76px] items-center justify-between">
+
+      <header className="fixed inset-x-0 top-0 z-40 border-b border-oak/[0.08] bg-wheat/85 backdrop-blur-xl">
+        <div className="page-frame flex h-[76px] items-center justify-between gap-4">
           <Brand />
-          <nav className="hidden items-center gap-9 lg:flex" aria-label="Main navigation">
+
+          <nav
+            className="hidden items-center gap-7 lg:flex"
+            aria-label="Main navigation"
+          >
             {[
-              ["The menu", "#menu"],
-              ["Our story", "#story"],
-              ["The experience", "#experience"],
-              ["Visit", "#visit"],
+              ["Signature Plates", "#favorites"],
+              ["Menu", "#menu"],
+              ["The Vibe", "#vibe"],
+              ["Reviews", "#reviews"],
+              ["Visit & Hours", "#visit"],
             ].map(([label, href]) => (
-              <a key={label} href={href} className="text-[11px] tracking-[0.12em] text-white/80 transition hover:text-gold">{label}</a>
+              <a
+                key={label}
+                href={href}
+                className="inline-flex min-h-11 items-center text-xs font-medium tracking-wide text-granite transition hover:text-ember"
+              >
+                {label}
+              </a>
             ))}
           </nav>
-          <a href="#reserve" className="hidden min-h-11 items-center border border-gold/70 px-5 text-[10px] tracking-[0.16em] text-gold transition hover:bg-gold hover:text-black sm:inline-flex">
-            RESERVE A TABLE
-          </a>
-          <button type="button" className="inline-flex h-11 w-11 items-center justify-center border border-white/15 text-white lg:hidden" onClick={() => setMobileOpen((value) => !value)} aria-expanded={mobileOpen} aria-label={mobileOpen ? "Close navigation" : "Open navigation"}>
-            {mobileOpen ? <X size={19} aria-hidden="true" /> : <MenuIcon size={19} aria-hidden="true" />}
+
+          <div className="hidden items-center gap-3 sm:flex">
+            <span className="hidden items-center gap-2 rounded-full border border-oak/10 bg-mist px-3 py-1.5 text-[11px] text-granite xl:inline-flex">
+              <span
+                className="h-2 w-2 rounded-full bg-oak"
+                aria-hidden="true"
+              />
+              {CAFE_INFO.hoursShort}
+            </span>
+            <a
+              href="#reserve"
+              className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-ember px-4 text-xs font-semibold tracking-[0.08em] text-cta-ink transition hover:bg-ember hover:brightness-95 hover:text-cta-ink"
+            >
+              BOOK A TABLE
+            </a>
+          </div>
+
+          <button
+            type="button"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-oak/15 bg-mist text-granite transition hover:border-ember lg:hidden"
+            onClick={() => setMobileOpen((value) => !value)}
+            aria-expanded={mobileOpen}
+            aria-label={mobileOpen ? "Close navigation" : "Open navigation"}
+          >
+            {mobileOpen ? (
+              <X size={20} aria-hidden="true" />
+            ) : (
+              <MenuIcon size={20} aria-hidden="true" />
+            )}
           </button>
         </div>
+
         <AnimatePresence>
           {mobileOpen && (
-            <motion.nav className="border-t border-white/10 bg-[#0b0b0a] px-5 py-5 lg:hidden" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} aria-label="Mobile navigation">
-              {[
-                ["The menu", "#menu"],
-                ["Our story", "#story"],
-                ["The experience", "#experience"],
-                ["Visit", "#visit"],
-                ["Reserve a table", "#reserve"],
-              ].map(([label, href]) => (
-                <a key={label} href={href} onClick={() => setMobileOpen(false)} className="block border-b border-white/[0.08] py-3.5 text-sm text-white/85">{label}</a>
-              ))}
+            <motion.nav
+              className="border-t border-oak/10 bg-mist px-5 py-4 lg:hidden"
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: "auto" }}
+              exit={{ opacity: 0, height: 0 }}
+              aria-label="Mobile navigation"
+            >
+              <div className="flex flex-col">
+                {[
+                  ["Signature Plates", "#favorites"],
+                  ["Menu", "#menu"],
+                  ["The Vibe", "#vibe"],
+                  ["Reviews", "#reviews"],
+                  ["Visit & Hours", "#visit"],
+                  ["Book a Table", "#reserve"],
+                ].map(([label, href]) => (
+                  <a
+                    key={label}
+                    href={href}
+                    onClick={() => setMobileOpen(false)}
+                    className="flex min-h-12 items-center border-b border-oak/[0.08] text-sm text-granite transition hover:text-ember"
+                  >
+                    {label}
+                  </a>
+                ))}
+                <a
+                  href={CAFE_INFO.phoneHref}
+                  className="mt-4 inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-oak/50 text-xs font-medium text-granite"
+                >
+                  <Phone size={14} aria-hidden="true" />
+                  Call {CAFE_INFO.phoneDisplay}
+                </a>
+              </div>
             </motion.nav>
           )}
         </AnimatePresence>
       </header>
 
-      <main id="main-content" className="mx-auto max-w-[1280px] overflow-hidden">
-        <section id="top" className="grain relative flex min-h-[790px] items-center overflow-hidden px-5 pb-24 pt-32 sm:min-h-[850px] sm:px-10 lg:px-16">
+      <main id="main-content" className="overflow-x-clip">
+        {/* HERO SECTION */}
+        <section
+          id="top"
+          className="grain bg-granite relative flex min-h-[min(92vh,860px)] items-center pt-28 pb-16 sm:pt-32 sm:pb-24"
+        >
           <div className="absolute inset-0">
-            <Image src={heroImage} alt="" fill priority sizes="100vw" className="object-cover opacity-90" />
+            <Image
+              src={HERO_IMAGE}
+              alt="Modern dark concrete and warm wood interior of Amigo's Cafe in Trincomalee"
+              fill
+              priority
+              sizes="100vw"
+              className="object-cover opacity-40"
+            />
           </div>
           <div className="hero-vignette absolute inset-0" />
-          <div className="relative z-10 grid w-full items-center gap-12 lg:grid-cols-[1.05fr_0.8fr] lg:gap-16">
-            <div className="max-w-[660px]">
-              <p className="hero-copy-line eyebrow mb-6 flex items-center gap-3">
-                <span className="h-px w-8 bg-gold" /> A little Italy, just around the corner
+
+          <div className="page-frame relative z-10 grid items-center gap-12 lg:grid-cols-[1.12fr_0.88fr] lg:gap-14">
+            <div className="max-w-2xl">
+              <p
+                data-hero-stagger
+                className="eyebrow eyebrow-on-dark mb-5 flex items-center gap-3"
+              >
+                <span className="h-px w-8 bg-ember" aria-hidden="true" />
+                {CAFE_INFO.addressLine1}
               </p>
-              <h1 className="display-font text-[clamp(3.2rem,7.2vw,6.45rem)] leading-[0.98] tracking-[-0.045em]">
-                <span className="hero-copy-line block">Crafting</span>
-                <span className="hero-copy-line block gold-gradient">Exceptional</span>
-                <span className="hero-copy-line block">Culinary</span>
-                <span className="hero-copy-line block">Experiences.</span>
+
+              <h1
+                data-hero-stagger
+                className="display-font text-[clamp(2.9rem,6.5vw,5.4rem)] font-medium leading-[0.98] tracking-[-0.03em] text-wheat"
+              >
+                Good Coffee.
+                <span className="block amber-gradient">Great Food.</span>
+                <span className="block">Good Times.</span>
               </h1>
-              <p className="hero-copy-line mt-7 max-w-[400px] text-sm leading-7 text-white/80 sm:text-[15px]">
-                At Amigo’s, the best evenings are never hurried. Come for the food. Stay for the feeling.
-              </p>
-              <div className="hero-copy-line mt-9 flex flex-wrap items-center gap-5">
-                <a href="#reserve" className="inline-flex min-h-12 items-center gap-3 bg-gold px-6 text-[10px] font-medium tracking-[0.15em] text-[#17120d] transition hover:bg-[#edc58e]">
-                  FIND YOUR TABLE <ArrowUpRight size={15} aria-hidden="true" />
-                </a>
-                <a href="#menu" className="inline-flex min-h-12 items-center gap-2 text-[10px] tracking-[0.15em] text-white/85 transition hover:text-gold">
-                  DISCOVER THE MENU <ArrowRight size={14} aria-hidden="true" />
-                </a>
-              </div>
-              <p className="hero-copy-line mt-10 text-[10px] tracking-[0.18em] text-white/75">A PLACE AT THE TABLE, EVERY EVENING FROM 5 PM</p>
-            </div>
 
-            <div className="hero-video relative mx-auto w-full max-w-[390px] lg:ml-auto">
-              <div className="relative aspect-[4/5] overflow-hidden border border-white/15 bg-[#16120d] shadow-[0_0_60px_rgba(217,163,95,0.12)]">
-                <video
-                  ref={heroVideo}
-                  className="h-full w-full object-cover"
-                  muted
-                  loop
-                  playsInline
-                  preload="metadata"
-                  poster={dishes[2].image}
-                  aria-label="A glimpse of the Amigo’s kitchen"
+              <p
+                data-hero-stagger
+                className="mt-6 max-w-xl text-base leading-relaxed text-wheat/85 sm:text-[17px]"
+              >
+                Your everyday coffee stop in the heart of Trincomalee. Pull up
+                a chair under warm amber lights for{" "}
+                <span className="text-wheat">Devilled Chicken Sandwiches</span>,{" "}
+                <span className="text-wheat">Iced Spanish Lattes</span>,{" "}
+                <span className="text-wheat">Creamy Alfredo Pasta</span>, and{" "}
+                <span className="text-wheat">Brownie Bliss</span> — from 11 AM
+                till 11 PM.
+              </p>
+
+              <div
+                data-hero-stagger
+                className="mt-8 flex flex-wrap items-center gap-3.5"
+              >
+                <a
+                  href="#menu"
+                  className="inline-flex min-h-12 items-center gap-2.5 rounded-lg bg-ember px-6 text-xs font-semibold tracking-[0.12em] text-cta-ink transition hover:bg-ember hover:brightness-95 hover:text-cta-ink"
                 >
-                  <source src="https://strvid.nyc3.cdn.digitaloceanspaces.com/motionsite/hero_food_video.mp4" type="video/mp4" />
-                </video>
-                <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-black/5" />
-                <div className="absolute bottom-5 left-5 right-5 border border-white/15 bg-black/35 p-4 backdrop-blur-md">
-                  <p className="eyebrow mb-2 text-[9px]">From the evening menu</p>
-                  <p className="display-font text-xl">Truffle Wagyu Ribeye</p>
-                  <p className="mt-1 text-[11px] text-white/75">Wood-fired. Finished at your table.</p>
-                </div>
+                  EXPLORE THE MENU
+                  <ArrowUpRight size={15} aria-hidden="true" />
+                </a>
+                <a
+                  href="#reserve"
+                  className="inline-flex min-h-12 items-center gap-2 rounded-lg border border-wheat/25 bg-mist/90 px-5 text-xs font-medium tracking-[0.1em] text-granite transition hover:border-ember hover:text-ember"
+                >
+                  BOOK A TABLE
+                </a>
+                <a
+                  href={CAFE_INFO.phoneHref}
+                  className="inline-flex min-h-12 items-center gap-2 px-3 text-xs font-medium text-wheat/85 transition hover:text-ember"
+                >
+                  <Phone size={14} className="text-wheat" aria-hidden="true" />
+                  {CAFE_INFO.phoneDisplay}
+                </a>
               </div>
-              <div className="absolute -bottom-5 -right-4 hidden h-24 w-24 items-center justify-center rounded-full border border-gold/50 bg-[#090908]/80 text-center text-[8px] uppercase leading-4 tracking-[0.18em] text-gold backdrop-blur-md sm:flex">
-                Made slowly<br />served warmly
-              </div>
-            </div>
-          </div>
-          <a href="#menu" className="absolute bottom-8 left-1/2 z-10 hidden -translate-x-1/2 items-center gap-3 text-[9px] tracking-[0.2em] text-white/75 md:flex">
-            SCROLL TO SAVOR <ArrowDown size={14} aria-hidden="true" />
-          </a>
-        </section>
 
-        <section id="menu" className="section-space page-frame">
-          <div className="mb-10 flex flex-col justify-between gap-6 sm:flex-row sm:items-end" data-reveal>
-            <div>
-              <p className="eyebrow mb-4">A taste of Amigo’s</p>
-              <h2 className="display-font max-w-xl text-4xl leading-tight sm:text-5xl">The pleasure is in the details.</h2>
-            </div>
-            <button ref={menuTrigger} type="button" onClick={() => setMenuOpen(true)} className="group inline-flex min-h-11 items-center gap-3 self-start border-b border-gold/60 pb-2 text-[10px] tracking-[0.15em] text-gold transition hover:border-gold sm:self-auto">
-              VIEW THE FULL MENU <ArrowUpRight size={14} aria-hidden="true" className="transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-            </button>
-          </div>
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {dishes.map((dish, index) => (
-              <article key={dish.name} className="group" data-reveal>
-                <div className="image-mask relative aspect-[3/4] border border-white/10 bg-[#111]">
-                  <Image src={dish.image} alt={dish.alt} fill sizes="(max-width: 640px) 90vw, (max-width: 1024px) 45vw, 24vw" className="object-cover" />
-                  <span className="absolute left-4 top-4 border border-white/20 bg-black/35 px-3 py-1.5 text-[9px] tracking-[0.15em] text-white/85 backdrop-blur">0{index + 1}</span>
+              <div
+                data-hero-stagger
+                className="mt-10 grid grid-cols-2 gap-4 border-t border-wheat/15 pt-6 sm:grid-cols-3"
+              >
+                <div>
+                  <p className="flex items-center gap-1.5 text-sm font-semibold text-wheat">
+                    <Star
+                      size={15}
+                      className="fill-wheat text-wheat"
+                      aria-hidden="true"
+                    />
+                    {CAFE_INFO.rating} Rating
+                  </p>
+                  <p className="mt-0.5 text-xs text-wheat/70">
+                    {CAFE_INFO.reviewCount} Google reviews
+                  </p>
                 </div>
-                <div className="border-x border-b border-white/10 bg-white/[0.025] px-4 py-4">
-                  <div className="flex items-start justify-between gap-3">
-                    <h3 className="display-font text-lg leading-6">{dish.name}</h3>
-                    <span className="shrink-0 text-sm text-gold">{dish.price}</span>
+                <div>
+                  <p className="text-sm font-semibold text-wheat">
+                    {CAFE_INFO.hoursShort}
+                  </p>
+                  <p className="mt-0.5 text-xs text-wheat/70">
+                    Monday through Sunday
+                  </p>
+                </div>
+                <div className="col-span-2 sm:col-span-1">
+                  <p className="text-sm font-semibold text-wheat">
+                    Dine-In · Delivery
+                  </p>
+                  <p className="mt-0.5 text-xs text-wheat/70">
+                    Takeaway &amp; free parking
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div data-hero-stagger className="relative mx-auto w-full max-w-md lg:ml-auto">
+              <div className="relative aspect-[4/5] overflow-hidden rounded-2xl border border-wheat/20 bg-mist shadow-[0_24px_60px_rgba(72,56,40,0.16)]">
+                <Image
+                  src="/images/spanish-latte.jpg"
+                  alt="Iced Spanish Latte and Choco Avalanche on the dark concrete bar at Amigo's Cafe"
+                  fill
+                  priority
+                  sizes="(max-width: 1024px) 92vw, 440px"
+                  className="object-cover"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-wheat via-wheat/20 to-transparent" />
+                <div className="glass-panel absolute inset-x-4 bottom-4 rounded-xl p-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="eyebrow text-[10px]">
+                      {CAFE_INFO.handle}
+                    </span>
+                    <span className="mono-font rounded-full border border-oak/35 bg-oak/15 px-2.5 py-0.5 text-[10px] text-granite">
+                      TRINCOMALEE
+                    </span>
                   </div>
-                  <p className="mt-2 text-[11px] leading-5 text-white/70">{dish.detail}</p>
+                  <p className="display-font mt-1.5 text-xl text-granite">
+                    Iced Spanish Latte &amp; Choco Avalanche
+                  </p>
+                  <p className="mt-1 text-xs text-granite">
+                    Pulled fresh on Main Street alongside cooked-to-order wraps,
+                    pastas &amp; devilled classics.
+                  </p>
                 </div>
-              </article>
-            ))}
-          </div>
-        </section>
-
-        <section id="story" className="section-space page-frame grid items-center gap-12 lg:grid-cols-[0.9fr_1.1fr] lg:gap-24">
-          <div className="relative mx-auto aspect-square w-[min(100%,440px)]" data-reveal>
-            <div className="absolute inset-0 rounded-full border border-gold/35 p-3">
-              <div className="relative h-full w-full overflow-hidden rounded-full">
-                <Image src={dishes[2].image} alt="Warm light falling across the Amigo’s dining room" fill sizes="(max-width: 768px) 80vw, 440px" className="object-cover" />
-                <div className="absolute inset-0 bg-[#070707]/10" />
+              </div>
+              <div className="absolute -left-4 top-6 hidden rounded-xl border border-oak/35 bg-mist/95 px-3.5 py-2.5 shadow-xl backdrop-blur-md sm:block">
+                <p className="mono-font text-[10px] uppercase tracking-wider text-granite">
+                  Calm &amp; Cozy
+                </p>
+                <p className="text-xs font-medium text-granite">
+                  280 Main Street
+                </p>
               </div>
             </div>
-            <span className="absolute -bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap bg-[#070707] px-5 py-2 text-[9px] tracking-[0.22em] text-gold">EST. WITH LOVE</span>
-          </div>
-          <div data-reveal>
-            <p className="eyebrow mb-5">A note from our chef</p>
-            <h2 className="display-font text-4xl leading-[1.15] sm:text-5xl">An Italian table, seen through a new lens.</h2>
-            <div className="mt-7 space-y-5 text-sm leading-7 text-white/80">
-              <p>
-                I grew up believing that a meal is never only a meal. It is the stories that stretch between courses, the extra chair pulled close, and the last piece of bread nobody wants to take.
-              </p>
-              <p>
-                At Amigo’s, we cook with the seasons and the same generous spirit I remember from home. Our ingredients travel thoughtfully; our pasta is made by hand each morning; our door is always open.
-              </p>
-              <p>
-                I hope you leave feeling a little more at home than when you arrived.
-              </p>
-            </div>
-            <p className="display-font mt-8 text-3xl italic text-[#bdbdbd]/80">Alexander Thorne</p>
-            <p className="mt-2 text-[9px] tracking-[0.2em] text-white/65">EXECUTIVE CHEF & CO-FOUNDER</p>
           </div>
         </section>
 
-        <section className="section-space page-frame">
-          <div className="mb-12 max-w-2xl" data-reveal>
-            <p className="eyebrow mb-4">The chef&apos;s table</p>
-            <h2 className="display-font text-4xl leading-tight sm:text-5xl">An evening worth taking your time for.</h2>
-            <p className="mt-5 max-w-lg text-sm leading-7 text-white/75">Seven courses, guided by the market and paired with bottles we love. A little unexpected, never overcomplicated.</p>
+        {/* BENTO SIGNATURE SHOWCASE */}
+        <section id="favorites" className="section-space page-frame">
+          <div
+            className="mb-10 flex flex-col justify-between gap-5 sm:flex-row sm:items-end"
+            data-reveal
+          >
+            <div>
+              <p className="eyebrow mb-3">On the table in Trinco</p>
+              <h2 className="display-font max-w-xl text-3xl leading-tight text-oak sm:text-5xl">
+                Crafted fresh, served on matte black &amp; woven rattan.
+              </h2>
+            </div>
+            <p className="max-w-sm text-sm leading-relaxed text-granite">
+              Every plate is cooked to order in about 20–25 minutes — from
+              fiery Sri Lankan devilled sandwiches to cool passionfruit coolers.
+            </p>
           </div>
-          <div className="tasting-grid grid border-y border-white/10 md:grid-cols-3">
-            {[
-              ["01", "A first taste", "A welcome from the kitchen, with something bright and just-picked."],
-              ["02", "The heart of it", "Three courses that follow the seasons from the garden to the sea."],
-              ["03", "A little longer", "Something sweet, a final pour, and no reason to rush away."],
-            ].map(([number, title, copy]) => (
-              <article key={number} className="tasting-card border-b border-white/10 py-8 md:border-b-0 md:px-8 md:py-10 md:first:pl-0 md:last:pr-0 md:[&:not(:last-child)]:border-r">
-                <p className="text-xs tracking-[0.2em] text-gold">{number} <span className="ml-2 text-white/30">/ 03</span></p>
-                <h3 className="display-font mt-8 text-2xl">{title}</h3>
-                <p className="mt-3 max-w-xs text-sm leading-6 text-white/75">{copy}</p>
-              </article>
+
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-6">
+            {FEATURED_PLATES.map((plate, index) => {
+              const spanClass =
+                index === 0
+                  ? "md:col-span-3 md:row-span-2 min-h-[380px] md:min-h-[500px]"
+                  : index === 1 || index === 2
+                    ? "md:col-span-3 min-h-[250px]"
+                    : "md:col-span-3 min-h-[270px]";
+
+              return (
+                <article
+                  key={plate.id}
+                  data-bento-item
+                  className={`group image-mask relative overflow-hidden rounded-2xl border border-oak/12 bg-mist ${spanClass}`}
+                >
+                  <Image
+                    src={plate.image}
+                    alt={plate.alt}
+                    fill
+                    sizes="(max-width: 768px) 95vw, 50vw"
+                    className="object-cover"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-wheat/95 via-wheat/45 to-wheat/10" />
+                  <div className="relative flex h-full flex-col justify-between p-6">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="mono-font rounded-full border border-oak/20 bg-wheat/75 px-3 py-1 text-[10px] uppercase tracking-wider text-granite backdrop-blur-md">
+                        {plate.tag}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => openFullMenu("all")}
+                        aria-label={`View ${plate.title} on menu`}
+                        className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-oak/20 bg-wheat/70 text-granite backdrop-blur-md transition hover:border-ember hover:bg-ember hover:brightness-95 hover:text-cta-ink"
+                      >
+                        <ArrowUpRight size={16} aria-hidden="true" />
+                      </button>
+                    </div>
+                    <div className="max-w-md">
+                      <p className="mono-font text-[11px] uppercase tracking-wider text-granite/95">
+                        {plate.subtitle}
+                      </p>
+                      <h3 className="display-font mt-1.5 text-2xl text-granite sm:text-3xl">
+                        {plate.title}
+                      </h3>
+                      <p className="mt-2 text-sm leading-relaxed text-granite">
+                        {plate.caption}
+                      </p>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* INTERACTIVE MENU EXPLORER */}
+        <section
+          id="menu"
+          className="section-space border-y border-oak/[0.08] bg-wheat"
+        >
+          <div className="page-frame">
+            <div
+              className="mb-8 flex flex-col justify-between gap-6 lg:flex-row lg:items-end"
+              data-reveal
+            >
+              <div>
+                <p className="eyebrow mb-3">The Menu · All Day 11 AM – 11 PM</p>
+                <h2 className="display-font text-3xl text-oak sm:text-5xl">
+                  From crisp paninis to Brownie Bliss.
+                </h2>
+                <p className="mt-3 max-w-xl text-sm text-granite">
+                  Browse by craving below or open the full searchable café
+                  board. {CAFE_INFO.typicalSpend}.
+                </p>
+              </div>
+
+              <button
+                ref={menuTrigger}
+                type="button"
+                onClick={() => openFullMenu(activeCategory)}
+                className="inline-flex min-h-12 shrink-0 items-center gap-2.5 self-start rounded-lg border border-oak bg-oak/10 px-5 text-xs font-semibold tracking-[0.12em] text-granite transition hover:bg-ember hover:brightness-95 hover:text-cta-ink lg:self-auto"
+              >
+                OPEN FULL MENU BOARD
+                <ArrowUpRight size={15} aria-hidden="true" />
+              </button>
+            </div>
+
+            <div
+              className="mb-8 flex flex-wrap gap-2.5"
+              role="group"
+              aria-label="Menu category filter"
+            >
+              {MENU_CATEGORIES.map((category) => {
+                const isSelected = activeCategory === category.id;
+                return (
+                  <button
+                    key={category.id}
+                    type="button"
+                    aria-pressed={isSelected}
+                    onClick={() => setActiveCategory(category.id)}
+                    className={`min-h-11 rounded-full border px-4 text-xs font-medium tracking-wide transition ${
+                      isSelected
+                        ? "border-ember bg-ember text-cta-ink"
+                        : "border-oak/15 bg-mist text-granite hover:border-ember/60 hover:text-ember"
+                    }`}
+                  >
+                    {category.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            <motion.div
+              layout
+              className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
+            >
+              <AnimatePresence mode="popLayout">
+                {visibleMenuItems.map((item) => (
+                  <motion.article
+                    layout
+                    key={item.id}
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, scale: 0.97 }}
+                    transition={{ duration: 0.22 }}
+                    className="flex flex-col justify-between rounded-xl border border-oak/10 bg-mist p-5 transition hover:border-ember/40"
+                  >
+                    <div>
+                      <div className="flex items-start justify-between gap-3">
+                        <h3 className="display-font text-xl text-granite">
+                          {item.name}
+                        </h3>
+                        {item.badge && (
+                          <span className="mono-font shrink-0 rounded-full border border-oak/40 bg-oak/10 px-2.5 py-0.5 text-[10px] uppercase tracking-wider text-granite">
+                            {item.badge}
+                          </span>
+                        )}
+                      </div>
+                      <p className="mt-2.5 text-sm leading-relaxed text-granite">
+                        {item.description}
+                      </p>
+                    </div>
+                    <div className="mt-4 flex flex-wrap gap-1.5 border-t border-oak/[0.08] pt-3.5">
+                      {item.tags.map((tag) => (
+                        <span
+                          key={tag}
+                          className="rounded bg-mist px-2.5 py-1 text-[11px] text-granite"
+                        >
+                          {tag}
+                        </span>
+                      ))}
+                    </div>
+                  </motion.article>
+                ))}
+              </AnimatePresence>
+            </motion.div>
+          </div>
+        </section>
+
+        {/* THE VIBE & STORY */}
+        <section id="vibe" className="section-space page-frame">
+          <div
+            className="grid items-center gap-12 lg:grid-cols-[0.95fr_1.05fr] lg:gap-16"
+            data-reveal
+          >
+            <div className="relative">
+              <div className="relative aspect-[4/3] overflow-hidden rounded-2xl border border-oak/25 bg-mist p-2">
+                <div className="relative h-full w-full overflow-hidden rounded-xl">
+                  <Image
+                    src="/images/alfredo-shakshuka.jpg"
+                    alt="Creamy Alfredo pasta and sizzling Shakshuka on woven rattan placemats at Amigo's Cafe"
+                    fill
+                    sizes="(max-width: 1024px) 95vw, 560px"
+                    className="object-cover"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-wheat/80 via-transparent to-transparent" />
+                </div>
+              </div>
+              <div className="glass-panel mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl px-5 py-4 sm:mx-6 sm:-mt-10 sm:relative sm:z-10">
+                <div>
+                  <p className="eyebrow text-[10px]">Interior Aesthetic</p>
+                  <p className="mt-0.5 text-sm font-medium text-granite">
+                    Charcoal Concrete · Warm Wood · Woven Rattan
+                  </p>
+                </div>
+                <span className="mono-font rounded-full border border-oak/35 bg-oak/10 px-3 py-1 text-[11px] text-granite">
+                  Main Street, Trinco
+                </span>
+              </div>
+            </div>
+
+            <div>
+              <p className="eyebrow mb-4">Our Atmosphere</p>
+              <h2 className="display-font text-3xl leading-tight text-oak sm:text-5xl">
+                A calm, modern stop in the rhythm of Trincomalee.
+              </h2>
+              <p className="mt-5 text-base leading-relaxed text-granite">
+                Step past the glowing{" "}
+                <span className="text-granite">AMIGO’S</span> sign on Main Street
+                into matte grey plaster walls, dark espresso tables, and gentle
+                warm spotlighting. Guests call us one of the calmest, most
+                serene spots in town — quiet enough to catch up over coffee,
+                yet lively with great plates from lunch until 11 PM.
+              </p>
+
+              <div className="mt-8 grid gap-4 sm:grid-cols-3">
+                {[
+                  {
+                    icon: Coffee,
+                    title: "All-Day Coffee Bar",
+                    detail:
+                      "Spanish Lattes, cappuccinos, frappes, mango smoothies & passionfruit mojitos.",
+                  },
+                  {
+                    icon: Utensils,
+                    title: "Made To Order",
+                    detail:
+                      "Freshly cooked in ~20–25 min — crisp wraps, pastas, shakshuka & brownies.",
+                  },
+                  {
+                    icon: Car,
+                    title: "Easy Access",
+                    detail:
+                      "Free parking lot, calm indoor seating, takeaway & town delivery.",
+                  },
+                ].map((pillar) => {
+                  const Icon = pillar.icon;
+                  return (
+                    <div
+                      key={pillar.title}
+                      className="rounded-xl border border-oak/10 bg-mist p-4"
+                    >
+                      <Icon
+                        size={18}
+                        className="text-granite"
+                        aria-hidden="true"
+                      />
+                      <h3 className="mt-3 text-sm font-semibold text-granite">
+                        {pillar.title}
+                      </h3>
+                      <p className="mt-1.5 text-xs leading-relaxed text-granite">
+                        {pillar.detail}
+                      </p>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* REVIEWS & SOCIAL PROOF */}
+        <section
+          id="reviews"
+          className="section-space border-y border-oak/[0.08] bg-wheat"
+          aria-label="Guest reviews"
+        >
+          <div className="page-frame" data-reveal>
+            <div className="mx-auto max-w-3xl text-center">
+              <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-oak/35 bg-oak/10 px-4 py-1.5 text-xs font-medium text-granite">
+                <Star
+                  size={14}
+                  className="fill-wheat text-wheat"
+                  aria-hidden="true"
+                />
+                {CAFE_INFO.rating} Stars · {CAFE_INFO.reviewCount} Google Maps
+                Reviews
+              </div>
+              <h2 className="display-font text-3xl text-oak sm:text-4xl">
+                Loved by locals and travelers across Trinco.
+              </h2>
+
+              <div className="mt-8 min-h-[210px] rounded-2xl border border-oak/10 bg-mist/85 p-6 sm:p-10">
+                <AnimatePresence mode="wait">
+                  <motion.div
+                    key={reviewIndex}
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -8 }}
+                    transition={{ duration: 0.28 }}
+                    aria-live="polite"
+                  >
+                    <p className="mono-font text-xs uppercase tracking-widest text-granite">
+                      {currentReview.rating} · {currentReview.highlight}
+                    </p>
+                    <blockquote className="display-font mt-4 text-xl leading-relaxed text-granite sm:text-2xl">
+                      “{currentReview.quote}”
+                    </blockquote>
+                    <p className="mt-6 text-sm font-semibold text-granite">
+                      {currentReview.author}
+                    </p>
+                    <p className="mt-0.5 text-xs text-granite">
+                      {currentReview.source}
+                    </p>
+                  </motion.div>
+                </AnimatePresence>
+              </div>
+
+              <div className="mt-6 flex items-center justify-center gap-4">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setReviewIndex(
+                      (i) =>
+                        (i + GUEST_REVIEWS.length - 1) % GUEST_REVIEWS.length,
+                    )
+                  }
+                  className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-oak/15 bg-mist text-granite transition hover:border-ember hover:text-ember"
+                  aria-label="Previous review"
+                >
+                  <ChevronLeft size={18} aria-hidden="true" />
+                </button>
+                <span className="mono-font text-xs text-granite">
+                  {String(reviewIndex + 1).padStart(2, "0")} /{" "}
+                  {String(GUEST_REVIEWS.length).padStart(2, "0")}
+                </span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setReviewIndex((i) => (i + 1) % GUEST_REVIEWS.length)
+                  }
+                  className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-oak/15 bg-mist text-granite transition hover:border-ember hover:text-ember"
+                  aria-label="Next review"
+                >
+                  <ChevronRight size={18} aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* INSTAGRAM FEED PREVIEW */}
+        <section className="section-space page-frame" data-reveal>
+          <div className="mb-8 flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
+            <div>
+              <p className="eyebrow mb-3 flex items-center gap-2">
+                <InstagramIcon size={14} />
+                {CAFE_INFO.handle} on Instagram
+              </p>
+              <h2 className="display-font text-3xl text-oak sm:text-4xl">
+                Fresh pours &amp; evening drops.
+              </h2>
+            </div>
+
+            <a
+              href={CAFE_INFO.instagramUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex min-h-11 items-center gap-2 self-start rounded-lg border border-oak/20 bg-mist px-4 text-xs font-medium text-granite transition hover:border-ember hover:text-ember sm:self-auto"
+            >
+              Follow {CAFE_INFO.handle}
+              <ExternalLink size={14} aria-hidden="true" />
+            </a>
+          </div>
+
+          <div className="mb-6 flex flex-wrap gap-3">
+            {IG_HIGHLIGHTS.map((hl) => (
+              <a
+                key={hl.title}
+                href={CAFE_INFO.instagramUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex min-h-11 items-center gap-3 rounded-full border border-oak/30 bg-mist px-4 py-2 text-xs transition hover:border-ember"
+              >
+                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-oak/15 text-[10px] font-bold text-granite">
+                  A
+                </span>
+                <span className="font-medium text-granite">{hl.title}</span>
+                <span className="text-granite">· {hl.count}</span>
+              </a>
             ))}
           </div>
-          <p className="mt-6 text-[10px] tracking-[0.08em] text-white/60">THE SEVEN-COURSE TASTING MENU · $125 PER GUEST · WINE PAIRING AVAILABLE</p>
-        </section>
 
-        <section id="experience" className="relative mx-5 min-h-[480px] overflow-hidden border border-white/10 sm:mx-10 lg:mx-16" data-reveal>
-          <Image src={heroImage} alt="The warmly lit interior of Amigo’s at dusk" fill sizes="(max-width: 1280px) 100vw, 1152px" className="object-cover" />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#070707]/75 via-[#070707]/35 to-[#070707]/10" />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#070707]/50 to-transparent" />
-          <div className="relative flex min-h-[480px] flex-col justify-center px-7 py-12 sm:px-14 lg:px-20">
-            <p className="eyebrow mb-5">Come as you are. Stay awhile.</p>
-            <h2 className="display-font max-w-xl text-4xl leading-tight sm:text-6xl">A room for every kind of occasion.</h2>
-            <p className="mt-5 max-w-md text-sm leading-7 text-white/80">A candlelit corner for two. A long table for everyone. Or a private room, and the evening all to yourselves.</p>
-            <a href="#visit" className="mt-8 inline-flex min-h-11 items-center gap-3 text-[10px] tracking-[0.15em] text-gold">EXPLORE THE EXPERIENCE <ArrowRight size={15} aria-hidden="true" /></a>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
+            {[
+              {
+                src: "/images/devilled-sandwich.jpg",
+                label: "Devilled Sandwich",
+              },
+              {
+                src: "/images/spanish-latte.jpg",
+                label: "Spanish Latte & Choco",
+              },
+              {
+                src: "/images/passion-mojito.jpg",
+                label: "Passion Mojito & Mango",
+              },
+              {
+                src: "/images/brownie-bliss.jpg",
+                label: "Brownie Bliss",
+              },
+            ].map((post) => (
+              <a
+                key={post.label}
+                href={CAFE_INFO.instagramUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="image-mask group relative aspect-[4/5] overflow-hidden rounded-xl border border-oak/10 bg-mist"
+              >
+                <Image
+                  src={post.src}
+                  alt={`${post.label} from Amigo's Cafe Instagram`}
+                  fill
+                  sizes="(max-width: 640px) 46vw, 24vw"
+                  className="object-cover"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-wheat/85 via-transparent to-transparent opacity-80 transition group-hover:opacity-95" />
+                <span className="absolute bottom-3 left-3 right-3 text-xs font-medium text-granite">
+                  {post.label}
+                </span>
+              </a>
+            ))}
           </div>
         </section>
 
-        <section className="section-space page-frame" aria-label="Guest notes">
-          <div className="mx-auto max-w-3xl text-center" data-reveal>
-            <p className="eyebrow mb-6">Around the table</p>
-            <div className="min-h-[255px]">
-              <span className="display-font block text-6xl leading-none text-gold/70" aria-hidden="true">“</span>
-              <AnimatePresence mode="wait">
-                <motion.div key={testimonialIndex} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.45 }}>
-                  <blockquote className="display-font mt-1 text-2xl leading-[1.5] sm:text-3xl">“{testimonial.quote}”</blockquote>
-                  <p className="mt-7 text-xs tracking-[0.14em] text-gold">{testimonial.name}</p>
-                  <p className="mt-2 text-[9px] tracking-[0.16em] text-white/65">{testimonial.publication}</p>
-                </motion.div>
-              </AnimatePresence>
-            </div>
-            <div className="mt-6 flex items-center justify-center gap-5">
-              <button type="button" onClick={() => setTestimonialIndex((index) => (index + testimonials.length - 1) % testimonials.length)} className="flex h-11 w-11 items-center justify-center border border-white/15 text-white/80 transition hover:border-gold hover:text-gold" aria-label="Previous testimonial"><ChevronLeft size={18} aria-hidden="true" /></button>
-              <span className="text-[10px] tracking-[0.15em] text-white/65">{String(testimonialIndex + 1).padStart(2, "0")} <span className="mx-1 text-white/20">/</span> {String(testimonials.length).padStart(2, "0")}</span>
-              <button type="button" onClick={() => setTestimonialIndex((index) => (index + 1) % testimonials.length)} className="flex h-11 w-11 items-center justify-center border border-white/15 text-white/80 transition hover:border-gold hover:text-gold" aria-label="Next testimonial"><ChevronRight size={18} aria-hidden="true" /></button>
-            </div>
-          </div>
-        </section>
-
-        <section id="reserve" className="relative section-space px-5 sm:px-10 lg:px-16">
-          <div className="pointer-events-none absolute inset-x-0 top-1/3 h-[460px] bg-[radial-gradient(ellipse_at_center,rgba(201,122,43,0.11),transparent_68%)]" />
-          <div className="relative z-10 mx-auto max-w-4xl">
-            <div className="mb-9 text-center" data-reveal>
-              <p className="eyebrow mb-4">Your evening, our pleasure</p>
-              <h2 className="display-font text-4xl sm:text-5xl">We saved you a place.</h2>
-              <p className="mx-auto mt-4 max-w-md text-sm leading-6 text-white/75">Tell us when you’re coming. We’ll take care of the rest.</p>
+        {/* RESERVATION / TAKEAWAY REQUEST */}
+        <section
+          id="reserve"
+          className="section-space relative border-t border-oak/[0.08] bg-wheat"
+        >
+          <div className="pointer-events-none absolute inset-x-0 top-12 mx-auto h-72 max-w-2xl rounded-full bg-ember/[0.08] blur-3xl" />
+          <div className="page-frame relative z-10 max-w-4xl">
+            <div className="mb-8 text-center" data-reveal>
+              <p className="eyebrow mb-3">Dine-In · Takeaway · Weekend Tables</p>
+              <h2 className="display-font text-3xl text-oak sm:text-5xl">
+                Save your spot at Amigo’s.
+              </h2>
+              <p className="mx-auto mt-3 max-w-lg text-sm leading-relaxed text-granite">
+                Planning a weekend hangout or want your order ready when you
+                arrive on Main Street? Send a request below or call us directly.
+              </p>
             </div>
             <ReservationForm />
           </div>
         </section>
-
-        <section className="page-frame pb-28" data-reveal>
-          <div className="mb-8 flex items-end justify-between gap-6">
-            <div>
-              <p className="eyebrow mb-3">A visual story</p>
-              <h2 className="display-font text-3xl sm:text-4xl">A little more of Amigo’s.</h2>
-            </div>
-            <span className="hidden text-[10px] tracking-[0.15em] text-white/65 sm:block">@AMIGOSRISTORANTE</span>
-          </div>
-          <div className="grid auto-rows-[145px] grid-cols-2 gap-3 sm:auto-rows-[180px] sm:grid-cols-4 sm:gap-4">
-            {[dishes[2], dishes[0], dishes[3], dishes[1], dishes[0], dishes[2]].map((dish, index) => (
-              <div key={`${dish.name}-${index}`} className={`image-mask relative border border-white/10 ${index === 0 || index === 5 ? "row-span-2" : ""} ${index === 1 ? "sm:col-span-2" : ""}`}>
-                <Image src={dish.image} alt={`${dish.alt} — Amigo’s visual story`} fill sizes="(max-width: 640px) 45vw, 25vw" className="object-cover" />
-                <div className="absolute inset-0 bg-black/10 transition hover:bg-transparent" />
-              </div>
-            ))}
-          </div>
-        </section>
       </main>
 
-      <footer id="visit" className="border-t border-white/10 bg-[#090908]">
-        <div className="page-frame grid gap-12 py-14 sm:grid-cols-2 lg:grid-cols-[1.1fr_0.8fr_1.1fr] lg:gap-16 lg:py-20">
+      {/* VISIT & FOOTER */}
+      <footer id="visit" className="border-t border-wheat/15 bg-granite">
+        <div className="page-frame grid gap-10 py-14 sm:grid-cols-2 lg:grid-cols-[1.15fr_0.95fr_1fr] lg:py-16">
           <div>
-            <Brand compact />
-            <p className="mt-5 max-w-xs text-sm leading-6 text-white/75">A modern Italian table. Seasonal cooking, familiar warmth, and a little more time together.</p>
-            <a href="https://www.instagram.com/" target="_blank" rel="noreferrer" className="mt-6 inline-flex min-h-11 items-center gap-2 text-xs text-white/75 transition hover:text-gold"><Camera size={16} aria-hidden="true" /> Follow along</a>
+            <Brand compact onDark />
+            <p className="mt-4 max-w-xs text-sm leading-relaxed text-wheat/85">
+              {CAFE_INFO.subtitle}. {CAFE_INFO.tagline}.
+            </p>
+            <div className="mt-5 flex flex-wrap gap-2">
+              {CAFE_INFO.services.map((service) => (
+                <span
+                  key={service}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-oak/10 bg-mist px-3 py-1 text-[11px] text-granite"
+                >
+                  {service === "Takeaway" && (
+                    <ShoppingBag
+                      size={11}
+                      className="text-wheat"
+                      aria-hidden="true"
+                    />
+                  )}
+                  {service}
+                </span>
+              ))}
+            </div>
           </div>
+
           <div>
-            <p className="eyebrow mb-5">Find us</p>
-            <address className="space-y-4 text-sm not-italic leading-6 text-white/75">
-              <p className="flex gap-3"><MapPin className="mt-1 shrink-0 text-gold" size={15} aria-hidden="true" /> 42 Orchard Street<br />New York, NY 10002</p>
-              <a className="flex items-center gap-3 transition hover:text-gold" href="tel:+12125550148"><Phone className="text-gold" size={15} aria-hidden="true" /> +1 (212) 555-0148</a>
-              <a className="flex items-center gap-3 transition hover:text-gold" href="mailto:hello@amigos.example"><Mail className="text-gold" size={15} aria-hidden="true" /> hello@amigos.example</a>
+            <p className="eyebrow eyebrow-on-dark mb-4">Visit &amp; Contact</p>
+            <address className="space-y-3.5 text-sm not-italic text-wheat/85">
+              <p className="flex items-start gap-3">
+                <MapPin
+                  size={16}
+                  className="mt-1 shrink-0 text-wheat"
+                  aria-hidden="true"
+                />
+                <span>
+                  <span className="block font-medium text-wheat">
+                    {CAFE_INFO.addressLine1}
+                  </span>
+                  <span className="text-xs text-wheat/75">
+                    {CAFE_INFO.addressLine2}
+                  </span>
+                </span>
+              </p>
+              <p className="flex items-center gap-3">
+                <CalendarClock
+                  size={16}
+                  className="shrink-0 text-wheat"
+                  aria-hidden="true"
+                />
+                <span>{CAFE_INFO.hours}</span>
+              </p>
+              <a
+                href={CAFE_INFO.phoneHref}
+                className="flex min-h-10 items-center gap-3 text-wheat transition hover:text-ember"
+              >
+                <Phone
+                  size={16}
+                  className="shrink-0 text-wheat"
+                  aria-hidden="true"
+                />
+                {CAFE_INFO.phoneDisplay}
+              </a>
+              <div className="flex flex-wrap gap-3 pt-2">
+                <a
+                  href={CAFE_INFO.mapsUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-wheat/35 bg-wheat/10 px-4 text-xs font-medium text-wheat transition hover:bg-ember hover:brightness-95 hover:text-cta-ink"
+                >
+                  Open in Google Maps
+                  <ExternalLink size={13} aria-hidden="true" />
+                </a>
+                <a
+                  href={CAFE_INFO.instagramUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-oak/15 bg-mist px-4 text-xs font-medium text-granite transition hover:border-ember"
+                >
+                  <InstagramIcon size={14} />
+                  Instagram
+                </a>
+              </div>
             </address>
           </div>
+
           <div>
-            <p className="eyebrow mb-5">A note from our table</p>
-            <p className="mb-4 text-sm leading-6 text-white/75">Seasonal menus, the occasional good bottle, and reasons to come by.</p>
-            <form className="flex border-b border-white/25" onSubmit={subscribe}>
-              <label className="sr-only" htmlFor="newsletter-email">Your email address</label>
-              <input id="newsletter-email" name="newsletterEmail" type="email" autoComplete="email" required maxLength={254} placeholder="Your email address" className="min-h-12 min-w-0 flex-1 bg-transparent text-sm text-white placeholder:text-white/60 focus:outline-none" />
-              <button type="submit" className="inline-flex min-h-12 items-center gap-2 text-[9px] tracking-[0.14em] text-gold transition hover:text-white">SIGN ME UP <ArrowRight size={14} aria-hidden="true" /></button>
+            <p className="eyebrow eyebrow-on-dark mb-4">Stay in the loop</p>
+            <p className="mb-4 text-sm leading-relaxed text-wheat/85">
+              New seasonal coolers, evening specials, and Trinco café updates.
+            </p>
+            <form
+              noValidate
+              className="flex flex-col gap-2.5 sm:flex-row"
+              onSubmit={handleNewsletterSubmit}
+            >
+              <label className="sr-only" htmlFor="newsletter-email">
+                Your email address
+              </label>
+              <input
+                id="newsletter-email"
+                name="newsletterEmail"
+                type="email"
+                autoComplete="email"
+                maxLength={254}
+                value={newsletterEmail}
+                onChange={(e) => setNewsletterEmail(e.target.value)}
+                aria-invalid={Boolean(newsletterError)}
+                placeholder="you@example.com"
+                className="form-control flex-1"
+              />
+              <button
+                type="submit"
+                className="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-lg bg-ember px-4 text-xs font-semibold tracking-wider text-cta-ink transition hover:bg-ember hover:brightness-95 hover:text-cta-ink"
+              >
+                JOIN
+                <ArrowRight size={14} aria-hidden="true" />
+              </button>
             </form>
-            <p className="mt-3 text-xs leading-5 text-white/75" role="status" aria-live="polite">{newsletterStatus}</p>
+            {newsletterError && (
+              <p className="mt-2 text-xs text-wheat" role="alert">
+                {newsletterError}
+              </p>
+            )}
+            <p
+              className="mt-2.5 text-xs leading-5 text-wheat/85"
+              role="status"
+              aria-live="polite"
+            >
+              {newsletterStatus}
+            </p>
           </div>
         </div>
-        <div className="border-t border-white/[0.08]">
-          <div className="page-frame flex flex-col justify-between gap-3 py-5 text-[9px] tracking-[0.12em] text-white/60 sm:flex-row">
-            <span>© {new Date().getFullYear()} AMIGO’S RISTORANTE. MADE WITH CARE.</span>
-            <span>DINNER TUESDAY — SUNDAY · 5 PM TILL LATE</span>
+
+        <div className="border-t border-wheat/15">
+          <div className="page-frame flex flex-col justify-between gap-3 py-5 text-xs text-wheat/75 sm:flex-row">
+            <span>
+              © {new Date().getFullYear()} AMIGO’S CAFE · TRINCOMALEE, SRI
+              LANKA
+            </span>
+            <span>280 MAIN ST · OPEN DAILY 11:00 AM – 11:00 PM</span>
           </div>
         </div>
       </footer>
 
-      <MenuDialog open={menuOpen} onClose={closeMenu} returnFocusRef={menuTrigger} />
-    </>
+      <MenuDialog
+        open={menuOpen}
+        onClose={closeMenu}
+        returnFocusRef={menuTrigger}
+        category={dialogCategory}
+        onCategoryChange={setDialogCategory}
+      />
+    </div>
   );
 }

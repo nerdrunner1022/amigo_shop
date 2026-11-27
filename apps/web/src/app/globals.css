@@ -1,25 +1,61 @@
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap");
 @import "tailwindcss";
 
 :root {
-  color-scheme: dark;
-  --background: #070707;
-  --foreground: #f5f0e8;
-  --muted: #bdbdbd;
-  --gold: #d9a35f;
-  --burnt-orange: #c97a2b;
-  --line: rgba(245, 240, 232, 0.13);
-  --font-display: "Playfair Display", Georgia, serif;
-  --font-body: "Inter", Arial, sans-serif;
+  color-scheme: light;
+
+  /* ── Amigo’s exact brand palette ─────────────────────────────────────── */
+  --granite: #4a4a4a;
+  --oak: #a67c52;
+  --mist: #d1d1d1;
+  --wheat: #f5eadd;
+  --ember: #d95f3b;
+
+  /* Deep ink is only used for small labels placed on Ember buttons; it is a
+     darkened Granite so CTA copy clears WCAG contrast on the mid-tone orange. */
+  --cta-ink: #161616;
+
+  /* ── Semantic aliases ────────────────────────────────────────────────── */
+  --bg-canvas: var(--wheat);
+  --bg-surface: var(--mist);
+  --bg-card: var(--mist);
+  --text-cream: var(--wheat);
+  --text-linen: var(--granite);
+  --text-muted: var(--granite);
+  --amber: var(--ember);
+  --amber-bright: var(--ember);
+  --terracotta: var(--oak);
+  --oak-line: rgba(166, 124, 82, 0.42);
+  --ember-line: rgba(217, 95, 59, 0.4);
+  --emerald: var(--oak);
+  --coral-err: var(--ember);
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-muted: var(--muted);
-  --color-gold: var(--gold);
-  --font-sans: var(--font-body);
-  --font-serif: var(--font-display);
+  --color-canvas: var(--wheat);
+  --color-paper: var(--wheat);
+  --color-paper-deep: var(--mist);
+  --color-surface: var(--mist);
+  --color-card: var(--mist);
+  --color-wheat: var(--wheat);
+  --color-granite: var(--granite);
+  --color-oak: var(--oak);
+  --color-mist: var(--mist);
+  --color-ember: var(--ember);
+  --color-cta-ink: var(--cta-ink);
+
+  /* Legacy aliases kept for shared components. */
+  --color-cream: var(--wheat);
+  --color-ink: var(--granite);
+  --color-linen: var(--granite);
+  --color-muted: var(--granite);
+  --color-terracotta: var(--oak);
+  --color-amber: var(--ember);
+  --color-amber-bright: var(--ember);
+  --color-emerald: var(--oak);
+
+  --font-sans: var(--font-body), system-ui, sans-serif;
+  --font-serif: var(--font-display), Georgia, serif;
+  --font-mono: var(--font-code), ui-monospace, monospace;
 }
 
 * {
@@ -27,22 +63,24 @@
 }
 
 html {
-  background: var(--background);
+  background: var(--wheat);
   scroll-behavior: smooth;
+  scroll-padding-top: 88px;
 }
 
 body {
   margin: 0;
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-body);
-  font-weight: 300;
+  background: var(--wheat);
+  color: var(--granite);
+  font-family: var(--font-body), system-ui, sans-serif;
+  font-weight: 400;
+  line-height: 1.6;
   -webkit-font-smoothing: antialiased;
 }
 
 ::selection {
-  color: var(--background);
-  background: var(--gold);
+  color: var(--cta-ink);
+  background: var(--ember);
 }
 
 a,
@@ -55,101 +93,127 @@ textarea {
 
 button,
 a {
+  cursor: pointer;
   touch-action: manipulation;
 }
 
 :focus-visible {
-  outline: 2px solid var(--gold);
-  outline-offset: 4px;
+  outline: 2px solid var(--ember);
+  outline-offset: 3px;
 }
 
 .page-frame {
-  width: min(100% - 48px, 1280px);
+  width: min(100% - 40px, 1280px);
   margin-inline: auto;
 }
 
 .section-space {
-  padding-block: clamp(64px, 7vw, 96px);
+  padding-block: clamp(72px, 8vw, 112px);
 }
 
 .eyebrow {
-  color: var(--gold);
-  font-size: 10px;
-  font-weight: 500;
-  letter-spacing: 0.24em;
+  color: var(--granite);
+  font-family: var(--font-code), ui-monospace, monospace;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.22em;
   text-transform: uppercase;
 }
 
+.eyebrow-on-dark {
+  color: var(--wheat);
+}
+
 .display-font {
-  font-family: var(--font-display);
+  font-family: var(--font-display), Georgia, serif;
 }
 
-.gold-gradient {
-  background: linear-gradient(110deg, #f1d0a2 5%, #d9a35f 54%, #b77635 100%);
-  background-clip: text;
-  color: transparent;
+.mono-font {
+  font-family: var(--font-code), ui-monospace, monospace;
 }
 
-.hairline {
-  border-color: var(--line);
+.amber-gradient {
+  color: var(--wheat);
 }
 
-.glass {
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(10, 10, 10, 0.52);
-  box-shadow: 0 0 30px rgba(217, 163, 95, 0.08);
+.glass-panel {
+  border: 1px solid var(--oak-line);
+  background: linear-gradient(
+    155deg,
+    rgba(245, 234, 221, 0.97) 0%,
+    rgba(209, 209, 209, 0.92) 100%
+  );
+  box-shadow:
+    0 20px 48px rgba(74, 74, 74, 0.22),
+    inset 0 1px 0 rgba(245, 234, 221, 0.85);
   backdrop-filter: blur(18px);
 }
 
 .hero-vignette {
   background:
-    linear-gradient(90deg, rgba(7, 7, 7, 0.58) 0%, rgba(7, 7, 7, 0.18) 55%, rgba(7, 7, 7, 0.04) 100%),
-    radial-gradient(ellipse at center, transparent 42%, rgba(7, 7, 7, 0.6) 100%),
-    linear-gradient(0deg, #070707 0%, transparent 16%, transparent 84%, #070707 100%);
+    linear-gradient(
+      90deg,
+      rgba(74, 74, 74, 0.97) 0%,
+      rgba(74, 74, 74, 0.82) 42%,
+      rgba(74, 74, 74, 0.38) 100%
+    ),
+    radial-gradient(circle at 78% 28%, rgba(217, 95, 59, 0.16), transparent 54%),
+    linear-gradient(
+      0deg,
+      var(--granite) 0%,
+      transparent 16%,
+      transparent 84%,
+      var(--granite) 100%
+    );
 }
 
 .grain::after {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.16'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.15'/%3E%3C/svg%3E");
   content: "";
-  opacity: 0.13;
+  opacity: 0.05;
   mix-blend-mode: soft-light;
 }
 
 .form-control {
   width: 100%;
-  min-height: 52px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 2px;
-  background: #121212;
-  padding: 13px 15px;
-  color: var(--foreground);
+  min-height: 48px;
+  border: 1px solid var(--oak-line);
+  border-radius: 8px;
+  background: var(--wheat);
+  padding: 11px 14px;
+  color: var(--granite);
   font: inherit;
   font-size: 14px;
-  color-scheme: dark;
-  transition: border-color 220ms ease, box-shadow 220ms ease;
+  color-scheme: light;
+  transition: border-color 200ms ease, box-shadow 200ms ease;
 }
 
 .form-control::placeholder {
-  color: #85817a;
+  color: var(--granite);
+  opacity: 0.7;
 }
 
 .form-control:focus {
-  border-color: var(--gold);
+  border-color: var(--ember);
   outline: none;
-  box-shadow: 0 0 0 3px rgba(217, 163, 95, 0.12);
+  box-shadow: 0 0 0 3px rgba(217, 95, 59, 0.18);
+}
+
+.form-control[aria-invalid="true"] {
+  border-color: var(--ember);
 }
 
 .form-control option {
-  background: #121212;
-  color: var(--foreground);
+  background: var(--wheat);
+  color: var(--granite);
 }
 
 .menu-dash {
   flex: 1;
-  border-bottom: 1px dashed rgba(255, 255, 255, 0.2);
+  border-bottom: 1px dashed var(--oak-line);
   margin: 0 12px 5px;
 }
 
@@ -159,32 +223,16 @@ a {
 }
 
 .image-mask img {
-  transition: transform 900ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  transition: transform 700ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .image-mask:hover img {
-  transform: scale(1.055);
-}
-
-.cursor-dot {
-  z-index: 100;
-  position: fixed;
-  top: 0;
-  left: 0;
-  pointer-events: none;
-  mix-blend-mode: difference;
-  display: none;
-}
-
-@media (pointer: fine) and (min-width: 768px) {
-  .cursor-dot {
-    display: block;
-  }
+  transform: scale(1.045);
 }
 
 @media (max-width: 640px) {
   .page-frame {
-    width: min(100% - 36px, 1280px);
+    width: min(100% - 32px, 1280px);
   }
 }
 
