@@ -44,6 +44,46 @@ import { MenuDialog } from "./menu-dialog";
 
 gsap.registerPlugin(ScrollTrigger);
 
+const HEADER_SCROLL_OFFSET = 88;
+
+function scrollToHash(hash: string, lenis: Lenis | null, immediate = false) {
+  if (!hash || hash === "#") return;
+
+  const normalizedHash = hash.startsWith("#") ? hash : `#${hash}`;
+  let id = normalizedHash.slice(1);
+  try {
+    id = decodeURIComponent(id);
+  } catch {
+    // Keep the raw id if the hash contains malformed escape sequences.
+  }
+
+  const target =
+    id === "top" || id === "main-content" ? null : document.getElementById(id);
+
+  if (lenis) {
+    lenis.scrollTo(target ?? 0, {
+      immediate,
+      duration: immediate ? undefined : 1.05,
+    });
+    return;
+  }
+
+  const top = target
+    ? Math.max(
+        0,
+        target.getBoundingClientRect().top + window.scrollY - HEADER_SCROLL_OFFSET,
+      )
+    : 0;
+
+  window.scrollTo({
+    top,
+    behavior:
+      immediate || window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "auto"
+        : "smooth",
+  });
+}
+
 function InstagramIcon({ size = 16 }: { size?: number }) {
   return (
     <svg
@@ -444,6 +484,7 @@ function ReservationForm() {
 
 export function RestaurantSite() {
   const rootRef = useRef<HTMLDivElement>(null);
+  const lenisRef = useRef<Lenis | null>(null);
   const menuTrigger = useRef<HTMLButtonElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [dialogCategory, setDialogCategory] = useState<MenuCategoryId>("all");
@@ -464,6 +505,7 @@ export function RestaurantSite() {
       duration: 1.05,
       smoothWheel: true,
     });
+    lenisRef.current = lenis;
 
     let rafId = 0;
     const raf = (time: number) => {
@@ -512,8 +554,59 @@ export function RestaurantSite() {
 
     return () => {
       cancelAnimationFrame(rafId);
+      lenisRef.current = null;
       lenis.destroy();
       ctx.revert();
+    };
+  }, []);
+
+  useEffect(() => {
+    const handleAnchorClick = (event: MouseEvent) => {
+      if (
+        event.defaultPrevented ||
+        event.button !== 0 ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.altKey
+      ) {
+        return;
+      }
+
+      if (!(event.target instanceof Element)) return;
+
+      const anchor = event.target.closest("a[href^='#']") as HTMLAnchorElement | null;
+      if (!anchor) return;
+
+      const hash = anchor.getAttribute("href");
+      if (!hash || hash === "#") return;
+
+      event.preventDefault();
+      setMobileOpen(false);
+
+      const url = new URL(window.location.href);
+      url.hash = hash;
+      window.history.pushState(null, "", `${url.pathname}${url.search}${url.hash}`);
+      scrollToHash(hash, lenisRef.current);
+    };
+
+    const handleHashChange = () => {
+      scrollToHash(window.location.hash, lenisRef.current, true);
+    };
+
+    document.addEventListener("click", handleAnchorClick);
+    window.addEventListener("hashchange", handleHashChange);
+
+    const initialFrame = requestAnimationFrame(() => {
+      if (window.location.hash) {
+        scrollToHash(window.location.hash, lenisRef.current, true);
+      }
+    });
+
+    return () => {
+      document.removeEventListener("click", handleAnchorClick);
+      window.removeEventListener("hashchange", handleHashChange);
+      cancelAnimationFrame(initialFrame);
     };
   }, []);
 
